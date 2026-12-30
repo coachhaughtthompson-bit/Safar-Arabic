@@ -1,0 +1,3280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Safar Arabic — Teach-First Audio & SRS Studio</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Inter:wght@400;500;600;700;800&family=Noto+Naskh+Arabic:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            forest: {
+              DEFAULT: '#1B4332',
+              light: '#2D6A4F',
+              dark: '#081C15',
+              soft: '#E6EFEA'
+            },
+            cream: {
+              DEFAULT: '#F9F6F0',
+              card: '#FFFFFF',
+              warm: '#F1EBE0'
+            },
+            sand: {
+              DEFAULT: '#C8A97E',
+              light: '#E8D9C0',
+              dark: '#947347'
+            },
+            ink: {
+              DEFAULT: '#1F2933',
+              muted: '#52606D',
+              subtle: '#7B8794'
+            }
+          },
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            arabic: ['"Noto Naskh Arabic"', 'Amiri', 'system-ui', 'sans-serif']
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    /* Smooth mobile-first defaults */
+    html, body {
+      background-color: #F9F6F0;
+      color: #1F2933;
+      -webkit-tap-highlight-color: transparent;
+      overscroll-behavior-y: none;
+    }
+
+    .arabic-text {
+      font-family: "Noto Naskh Arabic", "Amiri", serif;
+      direction: rtl;
+      unicode-bidi: isolate;
+      line-height: 1.7;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* View transitions */
+    @keyframes fadeSlideUp {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .view-enter {
+      animation: fadeSlideUp 0.24s ease-out forwards;
+    }
+
+    /* 3D Flashcard Flip */
+    .perspective-1000 { perspective: 1000px; }
+    .preserve-3d {
+      transform-style: preserve-3d;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .rotate-y-180 { transform: rotateY(180deg); }
+    .backface-hidden {
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+    }
+
+    /* Calm breathing ring for Phase 2 Repeat */
+    @keyframes breatheRing {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(27, 67, 50, 0.22); }
+      50% { transform: scale(1.06); box-shadow: 0 0 0 14px rgba(27, 67, 50, 0); }
+    }
+    .breathe-ring {
+      animation: breatheRing 3.2s ease-in-out infinite;
+    }
+
+    /* Countdown SVG ring */
+    .countdown-ring-circle {
+      transition: stroke-dashoffset 0.1s linear;
+      transform: rotate(-90deg);
+      transform-origin: 50% 50%;
+    }
+  </style>
+</head>
+<body class="font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- TOP HEADER -->
+  <header class="sticky top-0 z-30 bg-cream/95 backdrop-blur-md border-b border-sand-light/80">
+    <div class="max-w-3xl mx-auto px-4 py-2.5 flex items-center justify-between gap-2">
+      <!-- Brand -->
+      <div class="flex items-center gap-2.5 min-w-0 cursor-pointer" onclick="closeUnitPreview(); switchTab('units');">
+        <div class="w-9 h-9 rounded-xl bg-forest text-cream flex items-center justify-center shadow-sm shrink-0">
+          <span class="arabic-text text-lg font-bold leading-none mt-1">س</span>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-sm font-extrabold text-forest leading-tight truncate">Safar Arabic</h1>
+          <div class="flex items-center gap-2 text-[11px] font-semibold text-ink-muted">
+            <span class="inline-flex items-center gap-0.5 text-sand-dark" title="Daily Streak">
+              <span>🔥</span> <span id="stat-streak">1</span>d
+            </span>
+            <span class="inline-flex items-center gap-0.5 text-forest" title="Experience Points">
+              <span>✦</span> <span id="stat-xp">0</span> XP
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Display Toggles & Audio Diagnostics Trigger -->
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button id="toggle-tashkeel" onclick="togglePreference('showTashkeel')"
+          class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all active:scale-95"
+          title="Toggle Arabic vowel marks (Tashkeel)">
+          تشكيل
+        </button>
+        <button id="toggle-translit" onclick="togglePreference('showTranslit')"
+          class="px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all active:scale-95"
+          title="Toggle phonetic transliteration">
+          Abc
+        </button>
+        <button id="open-audio-settings" onclick="openAudioModal()"
+          class="p-1.5 rounded-lg border border-sand-light bg-cream-card text-forest hover:border-forest transition-all active:scale-95"
+          title="Audio Diagnostics & Settings" aria-label="Audio Diagnostics & Settings">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H2v6h4l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- AUDIO DIAGNOSTICS & SETTINGS MODAL -->
+  <div id="audio-modal" class="hidden fixed inset-0 z-50 bg-forest-dark/45 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4">
+    <div class="bg-cream-card w-full sm:max-w-md rounded-t-3xl sm:rounded-3xl border border-sand-light shadow-2xl p-5 space-y-4">
+      <div class="flex items-center justify-between border-b border-cream-warm pb-3">
+        <div>
+          <h2 class="text-base font-bold text-forest">Audio Diagnostics & Settings</h2>
+          <p class="text-[11px] text-ink-muted">Reliable Arabic pronunciation for desktop, iOS Safari & previews.</p>
+        </div>
+        <button onclick="closeAudioModal()" class="w-8 h-8 rounded-full bg-cream-warm text-ink-muted hover:text-forest flex items-center justify-center font-bold">✕</button>
+      </div>
+
+      <!-- Live Voice Status Card -->
+      <div class="p-3.5 rounded-2xl bg-forest-soft/75 border border-forest/15 space-y-1.5">
+        <div class="flex items-center justify-between">
+          <span class="text-[11px] font-bold uppercase tracking-wider text-forest">Live Status</span>
+          <span id="audio-diag-badge" class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-forest text-cream">Checking...</span>
+        </div>
+        <p id="audio-diag-desc" class="text-xs text-ink-muted">Detecting installed Arabic voices on this device...</p>
+      </div>
+
+      <!-- Engine Selector -->
+      <div class="space-y-1.5">
+        <label class="text-xs font-bold text-ink">Audio Engine</label>
+        <div class="grid grid-cols-1 gap-1.5">
+          <button data-engine="auto" onclick="setAudioEngine('auto')" class="engine-btn text-left px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all">
+            Auto (Recommended) — Browser voice with Cloud Stream fallback
+          </button>
+          <button data-engine="cloud" onclick="setAudioEngine('cloud')" class="engine-btn text-left px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all">
+            Web Audio Stream — Best for iOS Safari & Preview iframes
+          </button>
+          <button data-engine="browser" onclick="setAudioEngine('browser')" class="engine-btn text-left px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all">
+            Browser Voice Only — Uses local OS speech synthesis
+          </button>
+        </div>
+      </div>
+
+      <!-- Detected Arabic Voice Dropdown -->
+      <div class="space-y-1.5">
+        <label for="audio-voice-select" class="text-xs font-bold text-ink">Preferred Browser Arabic Voice</label>
+        <select id="audio-voice-select" onchange="setSelectedArabicVoice(this.value)"
+          class="w-full px-3 py-2 rounded-xl border border-sand-light bg-cream text-xs font-medium text-ink focus:outline-none focus:border-forest">
+          <option value="">Auto-detect best Arabic voice</option>
+        </select>
+      </div>
+
+      <!-- Test Audio Button & Feedback -->
+      <div class="space-y-2 pt-1">
+        <button onclick="runAudioTest()"
+          class="w-full py-3 rounded-xl bg-forest text-cream text-sm font-bold shadow-sm hover:bg-forest-light active:scale-95 transition-all flex items-center justify-center gap-2">
+          <span>🔊</span> Test Arabic Audio ("مَرْحَبًا")
+        </button>
+        <div id="audio-test-status" class="hidden text-center text-xs font-semibold py-2 px-3 rounded-xl bg-cream-warm text-forest"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER (No alert/confirm) -->
+  <div id="toast-container" class="fixed top-16 left-1/2 -translate-x-1/2 z-50 pointer-events-none w-[90%] max-w-sm flex flex-col items-center gap-2"></div>
+
+  <!-- MAIN CONTENT AREA -->
+  <main class="flex-1 max-w-3xl w-full mx-auto px-4 pt-4 pb-28">
+    <!-- TAB 1: UNITS, PRE-UNIT PHRASEBOOK & GUIDED LESSON PLAYER -->
+    <section id="view-units" class="view-enter space-y-5"></section>
+
+    <!-- TAB 2: FLASHCARDS, QUICK MATCH QUIZ & WORD BUILDER -->
+    <section id="view-study" class="hidden view-enter space-y-4"></section>
+
+    <!-- TAB 3: ROOTS & SCRIPT REFERENCE -->
+    <section id="view-reference" class="hidden view-enter space-y-5"></section>
+  </main>
+
+  <!-- PERSISTENT BOTTOM NAVIGATION (3 CLEAN TABS) -->
+  <nav class="fixed bottom-0 left-0 right-0 z-30 bg-cream-card/95 backdrop-blur-md border-t border-sand-light/80 shadow-[0_-4px_20px_rgba(27,67,50,0.06)]">
+    <div class="max-w-3xl mx-auto px-3 py-1.5 grid grid-cols-3 gap-2">
+      <button data-tab="units" onclick="switchTab('units')"
+        class="nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all active:scale-95">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" />
+        </svg>
+        <span class="text-[11px] font-semibold">Units</span>
+      </button>
+
+      <button data-tab="study" onclick="switchTab('study')"
+        class="nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all active:scale-95 relative">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10" />
+        </svg>
+        <span id="nav-due-badge" class="hidden absolute top-1.5 right-[26%] min-w-[16px] h-4 px-1 rounded-full bg-sand-dark text-white text-[9px] font-bold flex items-center justify-center">0</span>
+        <span class="text-[11px] font-semibold">Flashcards</span>
+      </button>
+
+      <button data-tab="reference" onclick="switchTab('reference')"
+        class="nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all active:scale-95">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" />
+        </svg>
+        <span class="text-[11px] font-semibold">Roots & Script</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    /*************************************************************************
+     * 1. CURRICULUM DATA — 4 TIERS, 24 UNITS (FOUNDATION → ROLEPLAYS)
+     *    Includes core+slot frames, word-by-word breakdowns, and mini-dialogues.
+     *************************************************************************/
+    const UNITS = [
+      // TIER 1: FOUNDATION & SURVIVAL (Units 1–6)
+      {
+        id: 1, tier: 1, tierName: 'Foundation & Survival',
+        title: 'Greetings & Essentials',
+        subtitle: 'Open conversations warmly, check in on people, and speak politely.',
+        rootFocus: 'س-ل-م (Peace)',
+        frame: { ar: 'أَنَا بِخَيْرٍ، شُكْرًا لِـ [الاسم/الشخص]', tr: 'anā bi-khayr, shukran li-...', en: 'I am well, thanks to...' },
+        items: [
+          {
+            id: 'u1_1', ar: 'السَّلَامُ عَلَيْكُمْ', plain: 'السلام عليكم',
+            tr: 'as-salāmu ʿalaykum', en: 'Peace be upon you (Hello)', lit: 'The peace upon you',
+            root: 'س-ل-م', rootMeaning: 'peace, safety',
+            words: [
+              { ar: 'السَّلَامُ', plain: 'السلام', tr: 'as-salāmu', en: 'the peace' },
+              { ar: 'عَلَيْكُمْ', plain: 'عليكم', tr: 'ʿalaykum', en: 'upon you' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'السَّلَامُ عَلَيْكُمْ!', en: 'Peace be upon you!' },
+              { sp: 'B', ar: 'وَعَلَيْكُمُ السَّلَامُ، أَهْلًا!', en: 'And upon you be peace, welcome!' }
+            ]
+          },
+          {
+            id: 'u1_2', ar: 'كَيْفَ حَالُكَ؟', plain: 'كيف حالك؟',
+            tr: 'kayfa ḥāluka?', en: 'How are you? (to a man)', lit: 'How your condition?',
+            root: 'ح-و-ل', rootMeaning: 'state, condition',
+            words: [
+              { ar: 'كَيْفَ', plain: 'كيف', tr: 'kayfa', en: 'how' },
+              { ar: 'حَالُكَ', plain: 'حالك', tr: 'ḥāluka', en: 'your condition' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'مَرْحَبًا، كَيْفَ حَالُكَ؟', en: 'Hello, how are you?' },
+              { sp: 'B', ar: 'أَنَا بِخَيْرٍ، شُكْرًا لَكَ.', en: 'I am well, thank you.' }
+            ]
+          },
+          {
+            id: 'u1_3', ar: 'أَنَا بِخَيْرٍ، شُكْرًا', plain: 'أنا بخير، شكرا',
+            tr: 'anā bi-khayr, shukran', en: 'I am well, thank you', lit: 'I with goodness, thanks',
+            root: 'خ-ي-ر', rootMeaning: 'goodness',
+            words: [
+              { ar: 'أَنَا', plain: 'أنا', tr: 'anā', en: 'I' },
+              { ar: 'بِخَيْرٍ', plain: 'بخير', tr: 'bi-khayr', en: 'with goodness / well' },
+              { ar: 'شُكْرًا', plain: 'شكرا', tr: 'shukran', en: 'thank you' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'كَيْفَ حَالُكِ الْيَوْمَ؟', en: 'How are you today?' },
+              { sp: 'B', ar: 'أَنَا بِخَيْرٍ، شُكْرًا جَزِيلًا.', en: 'I am well, thank you very much.' }
+            ]
+          },
+          {
+            id: 'u1_4', ar: 'مِنْ فَضْلِكَ', plain: 'من فضلك',
+            tr: 'min faḍlika', en: 'Please', lit: 'From your favor',
+            root: 'ف-ض-ل', rootMeaning: 'favor, grace',
+            words: [
+              { ar: 'مِنْ', plain: 'من', tr: 'min', en: 'from' },
+              { ar: 'فَضْلِكَ', plain: 'فضلك', tr: 'faḍlika', en: 'your favor' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'سَاعِدْنِي مِنْ فَضْلِكَ.', en: 'Help me, please.' },
+              { sp: 'B', ar: 'بِكُلِّ سُرُورٍ!', en: 'With all pleasure!' }
+            ]
+          },
+          {
+            id: 'u1_5', ar: 'عَفْوًا، لَا أَفْهَمُ', plain: 'عفوا، لا أفهم',
+            tr: 'ʿafwan, lā afhamu', en: "Excuse me, I don't understand", lit: 'Pardon, not I-understand',
+            root: 'ف-ه-م', rootMeaning: 'understanding',
+            words: [
+              { ar: 'عَفْوًا', plain: 'عفوا', tr: 'ʿafwan', en: 'excuse me' },
+              { ar: 'لَا', plain: 'لا', tr: 'lā', en: 'not' },
+              { ar: 'أَفْهَمُ', plain: 'أفهم', tr: 'afhamu', en: 'I understand' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'عَفْوًا، لَا أَفْهَمُ.', en: "Excuse me, I don't understand." },
+              { sp: 'B', ar: 'لَا مُشْكِلَةَ، سَأُعِيدُ بِبُطْءٍ.', en: "No problem, I'll repeat slowly." }
+            ]
+          }
+        ]
+      },
+      {
+        id: 2, tier: 1, tierName: 'Foundation & Survival',
+        title: 'Introductions & Origins',
+        subtitle: 'Share your name, ask where people are from, and greet new friends.',
+        rootFocus: 'ع-ر-ف (Know) & س-م-و (Name)',
+        frame: { ar: 'اِسْمِي [الاسم] وَأَنَا مِنْ [البلد]', tr: 'ismī ... wa-anā min ...', en: 'My name is ... and I am from ...' },
+        items: [
+          {
+            id: 'u2_1', ar: 'مَا اسْمُكَ؟', plain: 'ما اسمك؟',
+            tr: 'mā ismuka?', en: 'What is your name?', lit: 'What name-your?',
+            root: 'س-م-و', rootMeaning: 'name, elevation',
+            words: [
+              { ar: 'مَا', plain: 'ما', tr: 'mā', en: 'what' },
+              { ar: 'اسْمُكَ', plain: 'اسمك', tr: 'ismuka', en: 'your name' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'مَرْحَبًا، مَا اسْمُكَ؟', en: 'Hi, what is your name?' },
+              { sp: 'B', ar: 'اِسْمِي سَامِي.', en: 'My name is Sami.' }
+            ]
+          },
+          {
+            id: 'u2_2', ar: 'اِسْمِي لَيْلَى', plain: 'اسمي ليلى',
+            tr: 'ismī Laylā', en: 'My name is Layla', lit: 'Name-my Layla',
+            root: 'س-م-و', rootMeaning: 'name',
+            words: [
+              { ar: 'اِسْمِي', plain: 'اسمي', tr: 'ismī', en: 'my name' },
+              { ar: 'لَيْلَى', plain: 'ليلى', tr: 'Laylā', en: 'Layla' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'اِسْمِي لَيْلَى، وَأَنْتَ؟', en: 'My name is Layla, and you?' },
+              { sp: 'B', ar: 'أَنَا طَارِق، تَشَرَّفْنَا.', en: 'I am Tariq, nice to meet you.' }
+            ]
+          },
+          {
+            id: 'u2_3', ar: 'مِنْ أَيْنَ أَنْتَ؟', plain: 'من أين أنت؟',
+            tr: 'min ayna anta?', en: 'Where are you from?', lit: 'From where you?',
+            root: 'أ-ي-ن', rootMeaning: 'place, where',
+            words: [
+              { ar: 'مِنْ', plain: 'من', tr: 'min', en: 'from' },
+              { ar: 'أَيْنَ', plain: 'أين', tr: 'ayna', en: 'where' },
+              { ar: 'أَنْتَ', plain: 'أنت', tr: 'anta', en: 'you (m.)' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'مِنْ أَيْنَ أَنْتَ؟', en: 'Where are you from?' },
+              { sp: 'B', ar: 'أَنَا مِنْ أَمْرِيكَا.', en: 'I am from America.' }
+            ]
+          },
+          {
+            id: 'u2_4', ar: 'تَشَرَّفْنَا بِمَعْرِفَتِكَ', plain: 'تشرفنا بمعرفتك',
+            tr: 'tasharrafnā bi-maʿrifatika', en: 'Nice to meet you', lit: 'We are honored by knowing you',
+            root: 'ع-ر-ف', rootMeaning: 'know, recognize',
+            words: [
+              { ar: 'تَشَرَّفْنَا', plain: 'تشرفنا', tr: 'tasharrafnā', en: 'we are honored' },
+              { ar: 'بِمَعْرِفَتِكَ', plain: 'بمعرفتك', tr: 'bi-maʿrifatika', en: 'by knowing you' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'تَشَرَّفْنَا بِمَعْرِفَتِكَ!', en: 'Nice to meet you!' },
+              { sp: 'B', ar: 'الشَّرَفُ لِي، أَهْلًا بِكَ.', en: 'The honor is mine, welcome.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 3, tier: 1, tierName: 'Foundation & Survival',
+        title: 'Ordering Coffee & Dining',
+        subtitle: 'Order drinks and food at a café and ask for the check smoothly.',
+        rootFocus: 'ر-و-د (Want) & ط-ع-م (Food)',
+        frame: { ar: 'أُرِيدُ [المشروب/الطعام] مِنْ فَضْلِكَ', tr: 'urīdu ... min faḍlika', en: 'I would like ..., please' },
+        items: [
+          {
+            id: 'u3_1', ar: 'أُرِيدُ قَهْوَةً مِنْ فَضْلِكَ', plain: 'أريد قهوة من فضلك',
+            tr: 'urīdu qahwatan min faḍlika', en: 'I would like a coffee, please', lit: 'I-want coffee from your-favor',
+            root: 'ر-و-د', rootMeaning: 'want, intend',
+            words: [
+              { ar: 'أُرِيدُ', plain: 'أريد', tr: 'urīdu', en: 'I want' },
+              { ar: 'قَهْوَةً', plain: 'قهوة', tr: 'qahwatan', en: 'a coffee' },
+              { ar: 'مِنْ فَضْلِكَ', plain: 'من فضلك', tr: 'min faḍlika', en: 'please' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'مَاذَا تُرِيدُ؟', en: 'What would you like?' },
+              { sp: 'B', ar: 'أُرِيدُ قَهْوَةً مِنْ فَضْلِكَ.', en: 'I would like a coffee, please.' }
+            ]
+          },
+          {
+            id: 'u3_2', ar: 'هَلْ عِنْدَكُمْ شَايٌ؟', plain: 'هل عندكم شاي؟',
+            tr: 'hal ʿindakum shāy?', en: 'Do you have tea?', lit: 'Is-it with-you (pl.) tea?',
+            root: 'ع-ن-د', rootMeaning: 'possession, at',
+            words: [
+              { ar: 'هَلْ', plain: 'هل', tr: 'hal', en: 'do/is' },
+              { ar: 'عِنْدَكُمْ', plain: 'عندكم', tr: 'ʿindakum', en: 'you have' },
+              { ar: 'شَايٌ', plain: 'شاي', tr: 'shāy', en: 'tea' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'هَلْ عِنْدَكُمْ شَايٌ بِالنَّعْنَاعِ؟', en: 'Do you have mint tea?' },
+              { sp: 'B', ar: 'نَعَمْ، طَازَجٌ وَسَاخِنٌ.', en: 'Yes, fresh and hot.' }
+            ]
+          },
+          {
+            id: 'u3_3', ar: 'الطَّعَامُ لَذِيذٌ جِدًّا', plain: 'الطعام لذيذ جدا',
+            tr: 'aṭ-ṭaʿāmu ladhīdhun jiddan', en: 'The food is very delicious', lit: 'The-food delicious very',
+            root: 'ط-ع-م', rootMeaning: 'food, taste',
+            words: [
+              { ar: 'الطَّعَامُ', plain: 'الطعام', tr: 'aṭ-ṭaʿāmu', en: 'the food' },
+              { ar: 'لَذِيذٌ', plain: 'لذيذ', tr: 'ladhīdhun', en: 'delicious' },
+              { ar: 'جِدًّا', plain: 'جدا', tr: 'jiddan', en: 'very' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'كَيْفَ الْغَدَاءُ؟', en: 'How is lunch?' },
+              { sp: 'B', ar: 'الطَّعَامُ لَذِيذٌ جِدًّا!', en: 'The food is very delicious!' }
+            ]
+          },
+          {
+            id: 4, ar: 'الْحِسَابَ مِنْ فَضْلِكَ', plain: 'الحساب من فضلك',
+            tr: 'al-ḥisāba min faḍlika', en: 'The bill, please', lit: 'The-calculation please',
+            root: 'ح-س-ب', rootMeaning: 'calculate, count',
+            words: [
+              { ar: 'الْحِسَابَ', plain: 'الحساب', tr: 'al-ḥisāba', en: 'the bill' },
+              { ar: 'مِنْ فَضْلِكَ', plain: 'من فضلك', tr: 'min faḍlika', en: 'please' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'لَوْ سَمَحْتَ، الْحِسَابَ مِنْ فَضْلِكَ.', en: 'Excuse me, the bill please.' },
+              { sp: 'B', ar: 'حَاضِرٌ، حَالًا!', en: 'Right away!' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 4, tier: 1, tierName: 'Foundation & Survival',
+        title: 'Getting Around & Directions',
+        subtitle: 'Find landmarks, understand directions, and navigate public transit.',
+        rootFocus: 'ذ-ه-ب (Go) & ق-ر-ب (Near)',
+        frame: { ar: 'أَيْنَ [المكان] مِنْ هُنَا؟', tr: 'ayna ... min hunā?', en: 'Where is ... from here?' },
+        items: [
+          {
+            id: 'u4_1', ar: 'أَيْنَ الْمَحَطَّةُ؟', plain: 'أين المحطة؟',
+            tr: 'ayna l-maḥaṭṭa?', en: 'Where is the station?', lit: 'Where the-station?',
+            root: 'ح-ط-ط', rootMeaning: 'stop, station',
+            words: [
+              { ar: 'أَيْنَ', plain: 'أين', tr: 'ayna', en: 'where' },
+              { ar: 'الْمَحَطَّةُ', plain: 'المحطة', tr: 'al-maḥaṭṭa', en: 'the station' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'عَفْوًا، أَيْنَ الْمَحَطَّةُ؟', en: 'Excuse me, where is the station?' },
+              { sp: 'B', ar: 'إِنَّهَا قَرِيبَةٌ مِنْ هُنَا.', en: 'It is close to here.' }
+            ]
+          },
+          {
+            id: 5, ar: 'اِذْهَبْ إِلَى الْيَمِينِ', plain: 'اذهب إلى اليمين',
+            tr: 'idhhab ilā l-yamīn', en: 'Go to the right', lit: 'Go to the-right',
+            root: 'ذ-ه-ب', rootMeaning: 'going',
+            words: [
+              { ar: 'اِذْهَبْ', plain: 'اذهب', tr: 'idhhab', en: 'go (imperative)' },
+              { ar: 'إِلَى', plain: 'إلى', tr: 'ilā', en: 'to' },
+              { ar: 'الْيَمِينِ', plain: 'اليمين', tr: 'al-yamīn', en: 'the right' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'اِذْهَبْ إِلَى الْيَمِينِ ثُمَّ لَفَّ يَسَارًا.', en: 'Go right then turn left.' },
+              { sp: 'B', ar: 'شُكْرًا، وَاضِحٌ جِدًّا.', en: 'Thanks, very clear.' }
+            ]
+          },
+          {
+            id: 'u4_3', ar: 'هَلْ هِيَ بَعِيدَةٌ؟', plain: 'هل هي بعيدة؟',
+            tr: 'hal hiya baʿīda?', en: 'Is it far?', lit: 'Is-it she far?',
+            root: 'ب-ع-د', rootMeaning: 'distance, far',
+            words: [
+              { ar: 'هَلْ', plain: 'هل', tr: 'hal', en: 'is' },
+              { ar: 'هِيَ', plain: 'هي', tr: 'hiya', en: 'it (fem.)' },
+              { ar: 'بَعِيدَةٌ', plain: 'بعيدة', tr: 'baʿīda', en: 'far' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'هَلِ الْمَكْتَبَةُ بَعِيدَةٌ؟', en: 'Is the library far?' },
+              { sp: 'B', ar: 'لَا، خَمْسُ دَقَائِقَ مَشْيًا.', en: 'No, five minutes walking.' }
+            ]
+          },
+          {
+            id: 'u4_4', ar: 'مُسْتَقِيمًا ثُمَّ يَسَارًا', plain: 'مستميما ثم يسارا',
+            tr: 'mustaqīman thumma yasāran', en: 'Straight ahead, then left', lit: 'Straight then left',
+            root: 'ق-و-م', rootMeaning: 'straight, stand',
+            words: [
+              { ar: 'مُسْتَقِيمًا', plain: 'مستقيما', tr: 'mustaqīman', en: 'straight' },
+              { ar: 'ثُمَّ', plain: 'ثم', tr: 'thumma', en: 'then' },
+              { ar: 'يَسَارًا', plain: 'يسارا', tr: 'yasāran', en: 'left' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'كَيْفَ أَصِلُ إِلَى الْفُنْدُقِ؟', en: 'How do I get to the hotel?' },
+              { sp: 'B', ar: 'مُسْتَقِيمًا ثُمَّ يَسَارًا.', en: 'Straight ahead, then left.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 5, tier: 1, tierName: 'Foundation & Survival',
+        title: 'Shopping & Numbers',
+        subtitle: 'Ask prices, count smoothly, and browse local markets with ease.',
+        rootFocus: 'و-ح-د (One) & غ-ل-و (Expensive)',
+        frame: { ar: 'بِكَمْ [الشيء] مِنْ فَضْلِكَ؟', tr: 'bi-kam ... min faḍlika?', en: 'How much is ... please?' },
+        items: [
+          {
+            id: 'u5_1', ar: 'بِكَمْ هَذَا؟', plain: 'بكم هذا؟',
+            tr: 'bi-kam hādhā?', en: 'How much is this?', lit: 'With-how-much this?',
+            root: 'ث-م-ن', rootMeaning: 'price, value',
+            words: [
+              { ar: 'بِكَمْ', plain: 'بكم', tr: 'bi-kam', en: 'for how much' },
+              { ar: 'هَذَا', plain: 'هذا', tr: 'hādhā', en: 'this' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'بِكَمْ هَذَا الْكِتَابُ؟', en: 'How much is this book?' },
+              { sp: 'B', ar: 'بِعِشْرِينَ دُولَارًا.', en: 'For twenty dollars.' }
+            ]
+          },
+          {
+            id: 'u5_2', ar: 'هَذَا غَالٍ قَلِيلًا', plain: 'هذا غال قليلا',
+            tr: 'hādhā ghālin qalīlan', en: 'This is a little expensive', lit: 'This expensive a-little',
+            root: 'غ-ل-و', rootMeaning: 'high price',
+            words: [
+              { ar: 'هَذَا', plain: 'هذا', tr: 'hādhā', en: 'this' },
+              { ar: 'غَالٍ', plain: 'غال', tr: 'ghālin', en: 'expensive' },
+              { ar: 'قَلِيلًا', plain: 'قليلا', tr: 'qalīlan', en: 'a little' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'هَذَا غَالٍ قَلِيلًا.', en: 'This is a little expensive.' },
+              { sp: 'B', ar: 'لَا بَأْسَ، هُنَاكَ خَصْمٌ.', en: 'No worries, there is a discount.' }
+            ]
+          },
+          {
+            id: 'u5_3', ar: 'وَاحِد، اِثْنَان، ثَلَاثَة', plain: 'واحد، اثنان، ثلاثة',
+            tr: 'wāḥid, ithnān, thalātha', en: 'One, two, three', lit: '1, 2, 3',
+            root: 'و-ح-د', rootMeaning: 'oneness, unity',
+            words: [
+              { ar: 'وَاحِد', plain: 'واحد', tr: 'wāḥid', en: 'one' },
+              { ar: 'اِثْنَان', plain: 'اثنان', tr: 'ithnān', en: 'two' },
+              { ar: 'ثَلَاثَة', plain: 'ثلاثة', tr: 'thalātha', en: 'three' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'كَمْ تُفَّاحَةً تُرِيدُ؟', en: 'How many apples do you want?' },
+              { sp: 'B', ar: 'ثَلَاثَةً مِنْ فَضْلِكَ.', en: 'Three, please.' }
+            ]
+          },
+          {
+            id: 'u5_4', ar: 'هَلْ يُمْكِنُ الدَّفْعُ بِالْبِطَاقَةِ؟', plain: 'هل يمكن الدفع بالبطاقة؟',
+            tr: 'hal yumkinu d-dafʿu bi-l-biṭāqa?', en: 'Can I pay by card?', lit: 'Is-it-possible the-payment by-the-card?',
+            root: 'د-ف-ع', rootMeaning: 'pay, push',
+            words: [
+              { ar: 'هَلْ يُمْكِنُ', plain: 'هل يمكن', tr: 'hal yumkinu', en: 'is it possible' },
+              { ar: 'الدَّفْعُ', plain: 'الدفع', tr: 'ad-dafʿu', en: 'payment' },
+              { ar: 'بِالْبِطَاقَةِ', plain: 'بالبطاقة', tr: 'bi-l-biṭāqa', en: 'by card' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'هَلْ يُمْكِنُ الدَّفْعُ بِالْبِطَاقَةِ؟', en: 'Can I pay by card?' },
+              { sp: 'B', ar: 'نَعَمْ، بِالتَّأْكِيدِ.', en: 'Yes, certainly.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 6, tier: 1, tierName: 'Foundation & Survival',
+        title: 'Daily Routines & Time',
+        subtitle: 'Talk about when you wake up, study, work, and tell time.',
+        rootFocus: 'س-و-ع (Hour) & د-ر-س (Study)',
+        frame: { ar: 'أَدْرُسُ [المادة] كُلَّ [وقت]', tr: 'adrusu ... kulla ...', en: 'I study ... every ...' },
+        items: [
+          {
+            id: 'u6_1', ar: 'كَمِ السَّاعَةُ الآنَ؟', plain: 'كم الساعة الآن؟',
+            tr: 'kami s-sāʿatu l-ān?', en: 'What time is it now?', lit: 'How much the-hour now?',
+            root: 'س-و-ع', rootMeaning: 'hour, time',
+            words: [
+              { ar: 'كَمِ', plain: 'كم', tr: 'kami', en: 'how much' },
+              { ar: 'السَّاعَةُ', plain: 'الساعة', tr: 'as-sāʿatu', en: 'the hour/time' },
+              { ar: 'الآنَ', plain: 'الآن', tr: 'al-ān', en: 'now' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'كَمِ السَّاعَةُ الآنَ؟', en: 'What time is it now?' },
+              { sp: 'B', ar: 'السَّاعَةُ الثَّالِثَةُ تَمَامًا.', en: "It is three o'clock sharp." }
+            ]
+          },
+          {
+            id: 'u6_2', ar: 'أَدْرُسُ الْعَرَبِيَّةَ كُلَّ يَوْمٍ', plain: 'أدرس العربية كل يوم',
+            tr: 'adrusu l-ʿarabiyyata kulla yawm', en: 'I study Arabic every day', lit: 'I-study the-Arabic every day',
+            root: 'د-ر-س', rootMeaning: 'study, lesson',
+            words: [
+              { ar: 'أَدْرُسُ', plain: 'أدرس', tr: 'adrusu', en: 'I study' },
+              { ar: 'الْعَرَبِيَّةَ', plain: 'العربية', tr: 'al-ʿarabiyyata', en: 'Arabic' },
+              { ar: 'كُلَّ يَوْمٍ', plain: 'كل يوم', tr: 'kulla yawm', en: 'every day' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'مَتَى تَدْرُسُ؟', en: 'When do you study?' },
+              { sp: 'B', ar: 'أَدْرُسُ الْعَرَبِيَّةَ كُلَّ يَوْمٍ صَبَاحًا.', en: 'I study Arabic every morning.' }
+            ]
+          },
+          {
+            id: 'u6_3', ar: 'لَيْسَ عِنْدِي وَقْتٌ الْيَوْمَ', plain: 'ليس عندي وقت اليوم',
+            tr: 'laysa ʿindī waqtun al-yawm', en: "I don't have time today", lit: 'Not with-me time the-day',
+            root: 'و-ق-ت', rootMeaning: 'time',
+            words: [
+              { ar: 'لَيْسَ', plain: 'ليس', tr: 'laysa', en: 'is not' },
+              { ar: 'عِنْدِي', plain: 'عندي', tr: 'ʿindī', en: 'I have' },
+              { ar: 'وَقْتٌ', plain: 'وقت', tr: 'waqtun', en: 'time' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'هَلْ نَلْتَقِي اللَّيْلَةَ؟', en: 'Shall we meet tonight?' },
+              { sp: 'B', ar: 'آسِفٌ، لَيْسَ عِنْدِي وَقْتٌ الْيَوْمَ.', en: "Sorry, I don't have time today." }
+            ]
+          },
+          {
+            id: 'u6_4', ar: 'أَسْتَيْقِظُ فِي السَّابِعَةِ', plain: 'أستيقظ في السابعة',
+            tr: 'astayqiẓu fī s-sābiʿa', en: 'I wake up at seven', lit: 'I-wake-up in the-seventh',
+            root: 'ي-ق-ظ', rootMeaning: 'awake',
+            words: [
+              { ar: 'أَسْتَيْقِظُ', plain: 'أستيقظ', tr: 'astayqiẓu', en: 'I wake up' },
+              { ar: 'فِي', plain: 'في', tr: 'fī', en: 'at/in' },
+              { ar: 'السَّابِعَةِ', plain: 'السابعة', tr: 'as-sābiʿa', en: 'seven (o’clock)' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'مَتَى تَسْتَيْقِظُ؟', en: 'When do you wake up?' },
+              { sp: 'B', ar: 'أَسْتَيْقِظُ فِي السَّابِعَةِ صَبَاحًا.', en: 'I wake up at seven in the morning.' }
+            ]
+          }
+        ]
+      },
+
+      // TIER 2: EVERYDAY MECHANICS & CONNECTORS (Units 7–12)
+      {
+        id: 7, tier: 2, tierName: 'Everyday Mechanics & Connectors',
+        title: 'Question Words & Core Frames',
+        subtitle: 'Ask who, what, why, when, and how using reusable sentence frames.',
+        rootFocus: 'س-أ-ل (Ask) & ع-ل-ل (Reason)',
+        frame: { ar: 'لِمَاذَا [الفعل] + [السبب]؟', tr: 'limādhā ...?', en: 'Why ...?' },
+        items: [
+          {
+            id: 'u7_1', ar: 'لِمَاذَا تَتَعَلَّمُ الْعَرَبِيَّةَ؟', plain: 'لماذا تتعلم العربية؟',
+            tr: 'limādhā tataʿallamu l-ʿarabiyya?', en: 'Why are you learning Arabic?', lit: 'Why you-learn the-Arabic?',
+            root: 'ع-ل-م', rootMeaning: 'knowledge, learn',
+            words: [
+              { ar: 'لِمَاذَا', plain: 'لماذا', tr: 'limādhā', en: 'why' },
+              { ar: 'تَتَعَلَّمُ', plain: 'تتعلم', tr: 'tataʿallamu', en: 'you learn' },
+              { ar: 'الْعَرَبِيَّةَ', plain: 'العربية', tr: 'al-ʿarabiyya', en: 'Arabic' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'لِمَاذَا تَتَعَلَّمُ الْعَرَبِيَّةَ؟', en: 'Why are you learning Arabic?' },
+              { sp: 'B', ar: 'لِأَنَّنِي أُحِبُّ السَّفَرَ وَالثَّقَافَةَ.', en: 'Because I love travel and culture.' }
+            ]
+          },
+          {
+            id: 'u7_2', ar: 'مَنْ هَذَا الشَّخْصُ؟', plain: 'من هذا الشخص؟',
+            tr: 'man hādhā sh-shakhṣ?', en: 'Who is this person?', lit: 'Who this the-person?',
+            root: 'ش-خ-ص', rootMeaning: 'person, individual',
+            words: [
+              { ar: 'مَنْ', plain: 'من', tr: 'man', en: 'who' },
+              { ar: 'هَذَا', plain: 'هذا', tr: 'hādhā', en: 'this' },
+              { ar: 'الشَّخْصُ', plain: 'الشخص', tr: 'ash-shakhṣ', en: 'the person' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'مَنْ هَذَا الشَّخْصُ؟', en: 'Who is this person?' },
+              { sp: 'B', ar: 'هَذَا مُعَلِّمِي الْجَدِيدُ.', en: 'This is my new teacher.' }
+            ]
+          },
+          {
+            id: 'u7_3', ar: 'كَيْفَ يُمْكِنُنِي الْمُسَاعَدَةُ؟', plain: 'كيف يمكنني المساعدة؟',
+            tr: 'kayfa yumkinunī l-musāʿada?', en: 'How can I help?', lit: 'How is-possible-for-me the-help?',
+            root: 'س-ع-د', rootMeaning: 'help, assist',
+            words: [
+              { ar: 'كَيْفَ', plain: 'كيف', tr: 'kayfa', en: 'how' },
+              { ar: 'يُمْكِنُنِي', plain: 'يمكنني', tr: 'yumkinunī', en: 'I can' },
+              { ar: 'الْمُسَاعَدَةُ', plain: 'المساعدة', tr: 'al-musāʿada', en: 'help' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'كَيْفَ يُمْكِنُنِي الْمُسَاعَدَةُ؟', en: 'How can I help?' },
+              { sp: 'B', ar: 'أَحْتَاجُ إِلَى خَرِيطَةٍ.', en: 'I need a map.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 8, tier: 2, tierName: 'Everyday Mechanics & Connectors',
+        title: 'Cause & Contrast (لأن & لكن)',
+        subtitle: 'Give reasons with لأن (because) and contrast ideas with لكن (but).',
+        rootFocus: 'ع-ل-ل (Cause) & خ-ل-ف (Contrast)',
+        frame: { ar: '[جملة ١] لَكِنَّ [جملة ٢]', tr: '... lākinna ...', en: '... but ...' },
+        items: [
+          {
+            id: 'u8_1', ar: 'أَبْقَى فِي الْبَيْتِ لِأَنَّ الْجَوَّ بَارِدٌ', plain: 'أبقى في البيت لأن الجو بارد',
+            tr: 'abqā fī l-bayti li-anna l-jawwa bārid', en: 'I stay home because the weather is cold', lit: 'I-stay in the-house because the-weather cold',
+            root: 'ب-ق-ي', rootMeaning: 'stay, remain',
+            words: [
+              { ar: 'أَبْقَى', plain: 'أبقى', tr: 'abqā', en: 'I stay' },
+              { ar: 'لِأَنَّ', plain: 'لأن', tr: 'li-anna', en: 'because' },
+              { ar: 'الْجَوَّ بَارِدٌ', plain: 'الجو بارد', tr: 'al-jawwa bārid', en: 'the weather is cold' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'لِمَاذَا لَمْ تَخْرُجْ؟', en: "Why didn't you go out?" },
+              { sp: 'B', ar: 'أَبْقَى فِي الْبَيْتِ لِأَنَّ الْجَوَّ بَارِدٌ.', en: 'I stay home because the weather is cold.' }
+            ]
+          },
+          {
+            id: 'u8_2', ar: 'أَفْهَمُ قَلِيلًا لَكِنَّنِي أَتَكَلَّمُ بِبُطْءٍ', plain: 'أفهم قليلا لكنني أتكلم ببطء',
+            tr: 'afhamu qalīlan lākinnanī atakallamu bi-buṭʾ', en: 'I understand a little, but I speak slowly', lit: 'I-understand little but-I I-speak slowly',
+            root: 'ك-ل-م', rootMeaning: 'speak, talk',
+            words: [
+              { ar: 'أَفْهَمُ قَلِيلًا', plain: 'أفهم قليلا', tr: 'afhamu qalīlan', en: 'I understand a little' },
+              { ar: 'لَكِنَّنِي', plain: 'لكنني', tr: 'lākinnanī', en: 'but I' },
+              { ar: 'أَتَكَلَّمُ', plain: 'أتكلم', tr: 'atakallamu', en: 'I speak' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'هَلْ تَتَكَلَّمُ الْعَرَبِيَّةَ؟', en: 'Do you speak Arabic?' },
+              { sp: 'B', ar: 'أَفْهَمُ قَلِيلًا لَكِنَّنِي أَتَكَلَّمُ بِبُطْءٍ.', en: 'I understand a little, but I speak slowly.' }
+            ]
+          },
+          {
+            id: 'u8_3', ar: 'الْقَهْوَةُ سَاخِنَةٌ لَكِنَّهَا لَذِيذَةٌ', plain: 'القهوة ساخنة لكنها لذيذة',
+            tr: 'al-qahwatu sākhinatun lākinnahā ladhīdha', en: 'The coffee is hot, but it is delicious', lit: 'The-coffee hot but-it delicious',
+            root: 'س-خ-ن', rootMeaning: 'hot, warm',
+            words: [
+              { ar: 'الْقَهْوَةُ سَاخِنَةٌ', plain: 'القهوة ساخنة', tr: 'al-qahwatu sākhina', en: 'the coffee is hot' },
+              { ar: 'لَكِنَّهَا', plain: 'لكنها', tr: 'lākinnahā', en: 'but it' },
+              { ar: 'لَذِيذَةٌ', plain: 'لذيذة', tr: 'ludhīdha', en: 'delicious' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'كَيْفَ الْقَهْوَةُ؟', en: 'How is the coffee?' },
+              { sp: 'B', ar: 'الْقَهْوَةُ سَاخِنَةٌ لَكِنَّهَا لَذِيذَةٌ.', en: 'The coffee is hot, but it is delicious.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 9, tier: 2, tierName: 'Everyday Mechanics & Connectors',
+        title: 'Sequence & Time (قبل، بعد، مع)',
+        subtitle: 'Chain actions in time using قبل (before), بعد (after), and مع (with).',
+        rootFocus: 'ق-ب-ل (Before) & ب-ع-د (After)',
+        frame: { ar: 'قَبْلَ [الفعل]، أَشْرَبُ [الشيء]', tr: 'qabla ..., ashrabu ...', en: 'Before ..., I drink ...' },
+        items: [
+          {
+            id: 'u9_1', ar: 'أَشْرَبُ الْقَهْوَةَ قَبْلَ الْعَمَلِ', plain: 'أشرب القهوة قبل العمل',
+            tr: 'ashrabu l-qahwata qabla l-ʿamal', en: 'I drink coffee before work', lit: 'I-drink the-coffee before the-work',
+            root: 'ش-ر-ب', rootMeaning: 'drink',
+            words: [
+              { ar: 'أَشْرَبُ', plain: 'أشرب', tr: 'ashrabu', en: 'I drink' },
+              { ar: 'قَبْلَ', plain: 'قبل', tr: 'qabla', en: 'before' },
+              { ar: 'الْعَمَلِ', plain: 'العمل', tr: 'al-ʿamal', en: 'work' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'مَتَى تَشْرَبُ الْقَهْوَةَ؟', en: 'When do you drink coffee?' },
+              { sp: 'B', ar: 'أَشْرَبُ الْقَهْوَةَ قَبْلَ الْعَمَلِ.', en: 'I drink coffee before work.' }
+            ]
+          },
+          {
+            id: 'u9_2', ar: 'نَتَحَدَّثُ بَعْدَ الِاجْتِمَاعِ', plain: 'نتحدث بعد الاجتماع',
+            tr: 'nataḥaddathu baʿda l-ijtimāʿ', en: 'We talk after the meeting', lit: 'We-talk after the-meeting',
+            root: 'ج-م-ع', rootMeaning: 'gather, meet',
+            words: [
+              { ar: 'نَتَحَدَّثُ', plain: 'نتحدث', tr: 'nataḥaddathu', en: 'we talk' },
+              { ar: 'بَعْدَ', plain: 'بعد', tr: 'baʿda', en: 'after' },
+              { ar: 'الِاجْتِمَاعِ', plain: 'الاجتماع', tr: 'al-ijtimāʿ', en: 'the meeting' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'هَلْ نَتَحَدَّثُ الْآنَ؟', en: 'Shall we talk now?' },
+              { sp: 'B', ar: 'نَتَحَدَّثُ بَعْدَ الِاجْتِمَاعِ.', en: 'We talk after the meeting.' }
+            ]
+          },
+          {
+            id: 'u9_3', ar: 'أُرِيدُ أَنْ أَذْهَبَ مَعَكَ', plain: 'أريد أن أذهب معك',
+            tr: 'urīdu an adhhaba maʿaka', en: 'I want to go with you', lit: 'I-want that I-go with-you',
+            root: 'م-ع-ي', rootMeaning: 'accompaniment',
+            words: [
+              { ar: 'أُرِيدُ أَنْ', plain: 'أريد أن', tr: 'urīdu an', en: 'I want to' },
+              { ar: 'أَذْهَبَ', plain: 'أذهب', tr: 'adhhaba', en: 'I go' },
+              { ar: 'مَعَكَ', plain: 'معك', tr: 'maʿaka', en: 'with you' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'أَنَا ذَاهِبٌ إِلَى السُّوقِ.', en: 'I am going to the market.' },
+              { sp: 'B', ar: 'أُرِيدُ أَنْ أَذْهَبَ مَعَكَ.', en: 'I want to go with you.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 10, tier: 2, tierName: 'Everyday Mechanics & Connectors',
+        title: 'Conditions & Timing (عندما & إذا)',
+        subtitle: 'Express conditions and moments using عندما (when) and إذا (if).',
+        rootFocus: 'ش-ر-ط (Condition) & و-ق-ت (Time)',
+        frame: { ar: 'إِذَا [الشرط]، [النتيجة]', tr: 'idhā ..., ...', en: 'If ..., ...' },
+        items: [
+          {
+            id: 'u10_1', ar: 'إِذَا وَصَلْتُ، سَأَتَّصِلُ بِكَ', plain: 'إذا وصلت، سأتصل بك',
+            tr: 'idhā waṣaltu, sa-attaṣilu bika', en: 'If I arrive, I will call you', lit: 'If I-arrived, will-I-contact with-you',
+            root: 'و-ص-ل', rootMeaning: 'arrive, connect',
+            words: [
+              { ar: 'إِذَا', plain: 'إذا', tr: 'idhā', en: 'if' },
+              { ar: 'وَصَلْتُ', plain: 'وصلت', tr: 'waṣaltu', en: 'I arrive' },
+              { ar: 'سَأَتَّصِلُ بِكَ', plain: 'سأتصل بك', tr: 'sa-attaṣilu bika', en: 'I will call you' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'مَتَى أَعْرِفُ أَنَّكَ وَصَلْتَ؟', en: 'When will I know you arrived?' },
+              { sp: 'B', ar: 'إِذَا وَصَلْتُ، سَأَتَّصِلُ بِكَ.', en: 'If I arrive, I will call you.' }
+            ]
+          },
+          {
+            id: 'u10_2', ar: 'عِنْدَمَا أَكُونُ مُتْعَبًا، أَنَامُ', plain: 'عندما أكون متعبا، أنام',
+            tr: 'ʿindamā akūnu mutʿaban, anāmu', en: 'When I am tired, I sleep', lit: 'When I-am tired, I-sleep',
+            root: 'ن-و-م', rootMeaning: 'sleep',
+            words: [
+              { ar: 'عِنْدَمَا', plain: 'عندما', tr: 'ʿindamā', en: 'when' },
+              { ar: 'أَكُونُ مُتْعَبًا', plain: 'أكون متعبا', tr: 'akūnu mutʿaban', en: 'I am tired' },
+              { ar: 'أَنَامُ', plain: 'أنام', tr: 'anāmu', en: 'I sleep' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'مَاذَا تَفْعَلُ عِنْدَمَا تَتْعَبُ؟', en: 'What do you do when you get tired?' },
+              { sp: 'B', ar: 'عِنْدَمَا أَكُونُ مُتْعَبًا، أَنَامُ.', en: 'When I am tired, I sleep.' }
+            ]
+          },
+          {
+            id: 'u10_3', ar: 'إِذَا احْتَجْتَ شَيْئًا، قُلْ لِي', plain: 'إذا احتجت شيئا، قل لي',
+            tr: 'idhā iḥt加载ta shayʾan, qul lī', en: 'If you need anything, tell me', lit: 'If you-needed thing, say to-me',
+            root: 'ق-و-ل', rootMeaning: 'say, tell',
+            words: [
+              { ar: 'إِذَا احْتَجْتَ', plain: 'إذا احتجت', tr: 'idhā iḥt加载ta', en: 'if you need' },
+              { ar: 'شَيْئًا', plain: 'شيئا', tr: 'shayʾan', en: 'anything' },
+              { ar: 'قُلْ لِي', plain: 'قل لي', tr: 'qul lī', en: 'tell me' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'شُكْرًا عَلَى الِاسْتِقْبَالِ.', en: 'Thanks for the welcome.' },
+              { sp: 'B', ar: 'إِذَا احْتَجْتَ شَيْئًا، قُلْ لِي.', en: 'If you need anything, tell me.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 11, tier: 2, tierName: 'Everyday Mechanics & Connectors',
+        title: 'Desire, Need & Ability Frames',
+        subtitle: 'Swap verbs into high-utility frames: أريد أن (want to), أحتاج (need), أستطيع (can).',
+        rootFocus: 'ق-د-ر (Able) & ح-و-ج (Need)',
+        frame: { ar: 'أَسْتَطِيعُ أَنْ [الفعل] بِسُهُولَةٍ', tr: 'astaṭīʿu an ... bi-suhūla', en: 'I can ... easily' },
+        items: [
+          {
+            id: 'u10_3', ar: 'إِذَا احْتَجْتَ شَيْئًا، قُلْ لِي', plain: 'إذا احتجت شيئا، قل لي',
+            tr: 'idhā iḥt加载ta shayʾan, qul lī', en: 'If you need anything, tell me', lit: 'If you-needed thing, say to-me',
+            root: 'ق-و-ل', rootMeaning: 'say, tell',
+            words: [
+              { ar: 'إِذَا احْتَجْتَ', plain: 'إذا احتجت', tr: 'idhā iḥtajta', en: 'if you need' },
+              { ar: 'شَيْئًا', plain: 'شيئا', tr: 'shayʾan', en: 'anything' },
+              { ar: 'قُلْ لِي', plain: 'قل لي', tr: 'qul lī', en: 'tell me' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'هَلْ تَسْتَطِيعُ أَنْ تَقْرَأَ هَذَا؟', en: 'Can you read this?' },
+              { sp: 'B', ar: 'نَعَمْ، أَسْتَطِيعُ أَنْ أَقْرَأَ الْعَرَبِيَّةَ.', en: 'Yes, I can read Arabic.' }
+            ]
+          },
+          {
+            id: 'u11_2', ar: 'أَحْتَاجُ إِلَى بَعْضِ الْمَاءِ', plain: 'أحتاج إلى بعض الماء',
+            tr: 'aḥtāju ilā baʿḍi l-māʾ', en: 'I need some water', lit: 'I-need to some the-water',
+            root: 'ح-و-ج', rootMeaning: 'need',
+            words: [
+              { ar: 'أَحْتَاجُ إِلَى', plain: 'أحتاج إلى', tr: 'aḥtāju ilā', en: 'I need' },
+              { ar: 'بَعْضِ', plain: 'بعض', tr: 'baʿḍi', en: 'some' },
+              { ar: 'الْمَاءِ', plain: 'الماء', tr: 'al-māʾ', en: 'water' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'هَلْ تُرِيدُ شَيْئًا؟', en: 'Do you want anything?' },
+              { sp: 'B', ar: 'أَحْتَاجُ إِلَى بَعْضِ الْمَاءِ.', en: 'I need some water.' }
+            ]
+          },
+          {
+            id: 'u11_3', ar: 'نُرِيدُ أَنْ نَتَدَرَّبَ أَكْثَرَ', plain: 'نريد أن نتدرب أكثر',
+            tr: 'nurīdu an natadarraba akthar', en: 'We want to practice more', lit: 'We-want that we-practice more',
+            root: 'د-ر-ب', rootMeaning: 'train, practice',
+            words: [
+              { ar: 'نُرِيدُ أَنْ', plain: 'نريد أن', tr: 'nurīdu an', en: 'we want to' },
+              { ar: 'نَتَدَرَّبَ', plain: 'نتدرب', tr: 'natadarraba', en: 'practice' },
+              { ar: 'أَكْثَرَ', plain: 'أكثر', tr: 'akthar', en: 'more' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'كَيْفَ نَتَحَسَّنُ؟', en: 'How do we improve?' },
+              { sp: 'B', ar: 'نُرِيدُ أَنْ نَتَدَرَّبَ أَكْثَرَ.', en: 'We want to practice more.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 12, tier: 2, tierName: 'Everyday Mechanics & Connectors',
+        title: 'Negation & Nuance (ليس، لا، لم)',
+        subtitle: 'Negate nouns, present habits, and past events cleanly.',
+        rootFocus: 'ن-ف-ي (Negate) & ع-ر-ف (Know)',
+        frame: { ar: 'لَمْ [الفعل الماضي] بَعْدُ', tr: 'lam ... baʿdu', en: 'Have not ... yet' },
+        items: [
+          {
+            id: 'u12_1', ar: 'لَمْ أَصِلْ بَعْدُ', plain: 'لم أصل بعد',
+            tr: 'lam aṣil baʿdu', en: "I haven't arrived yet", lit: 'Not I-arrive yet',
+            root: 'و-ص-ل', rootMeaning: 'arrive',
+            words: [
+              { ar: 'لَمْ', plain: 'لم', tr: 'lam', en: 'did not (past)' },
+              { ar: 'أَصِلْ', plain: 'أصل', tr: 'aṣil', en: 'arrive' },
+              { ar: 'بَعْدُ', plain: 'بعد', tr: 'baʿdu', en: 'yet' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'هَلْ وَصَلْتَ إِلَى الْمَكْتَبِ؟', en: 'Did you arrive at the office?' },
+              { sp: 'B', ar: 'لَا، لَمْ أَصِلْ بَعْدُ.', en: "No, I haven't arrived yet." }
+            ]
+          },
+          {
+            id: 'u12_2', ar: 'هَذَا لَيْسَ صَعْبًا', plain: 'هذا ليس صعبا',
+            tr: 'hādhā laysa ṣaʿban', en: 'This is not difficult', lit: 'This is-not difficult',
+            root: 'ص-ع-ب', rootMeaning: 'difficult',
+            words: [
+              { ar: 'هَذَا', plain: 'هذا', tr: 'hādhā', en: 'this' },
+              { ar: 'لَيْسَ', plain: 'ليس', tr: 'laysa', en: 'is not' },
+              { ar: 'صَعْبًا', plain: 'صعبا', tr: 'ṣaʿban', en: 'difficult' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'هَلِ الْقَوَاعِدُ صَعْبَةٌ؟', en: 'Is the grammar hard?' },
+              { sp: 'B', ar: 'هَذَا لَيْسَ صَعْبًا مَعَ التَّكْرَارِ.', en: 'This is not difficult with repetition.' }
+            ]
+          },
+          {
+            id: 'u12_3', ar: 'لَا أَعْرِفُ الْجَوَابَ', plain: 'لا أعرف الجواب',
+            tr: 'lā aʿrifu l-jawāb', en: "I don't know the answer", lit: 'Not I-know the-answer',
+            root: 'ج-و-ب', rootMeaning: 'answer, reply',
+            words: [
+              { ar: 'لَا', plain: 'لا', tr: 'lā', en: 'not' },
+              { ar: 'أَعْرِفُ', plain: 'أعرف', tr: 'aʿrifu', en: 'I know' },
+              { ar: 'الْجَوَابَ', plain: 'الجواب', tr: 'al-jawāb', en: 'the answer' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'مَا هُوَ الْجَوَابُ؟', en: 'What is the answer?' },
+              { sp: 'B', ar: 'لَا أَعْرِفُ الْجَوَابَ الْآنَ.', en: "I don't know the answer right now." }
+            ]
+          }
+        ]
+      },
+
+      // TIER 3: TENSE SHIFTS & PRONOUNS (Units 13–18)
+      {
+        id: 13, tier: 3, tierName: 'Tense Shifts & Pronouns',
+        title: 'Past Tense Verbs (I / You / We)',
+        subtitle: 'Conjugate completed actions with -تُ (I), -تَ/-تِ (you), and -نَا (we).',
+        rootFocus: 'ذ-ه-ب (Went) & ك-ت-ب (Wrote)',
+        frame: { ar: '[ذَهَبْتُ / كَتَبْتُ / شَرِبْتُ] إِلَى ...', tr: 'dhahabtu / katabtu ...', en: 'I went / wrote ... to ...' },
+        items: [
+          {
+            id: 'u13_1', ar: 'ذَهَبْتُ إِلَى السُّوقِ أَمْسِ', plain: 'ذهبت إلى السوق أمس',
+            tr: 'dhahabtu ilā s-sūqi ams', en: 'I went to the market yesterday', lit: 'I-went to the-market yesterday',
+            root: 'ذ-ه-ب', rootMeaning: 'go',
+            words: [
+              { ar: 'ذَهَبْتُ', plain: 'ذهبت', tr: 'dhahabtu', en: 'I went' },
+              { ar: 'إِلَى السُّوقِ', plain: 'إلى السوق', tr: 'ilā s-sūqi', en: 'to the market' },
+              { ar: 'أَمْسِ', plain: 'أمس', tr: 'ams', en: 'yesterday' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'أَيْنَ ذَهَبْتَ أَمْسِ؟', en: 'Where did you go yesterday?' },
+              { sp: 'B', ar: 'ذَهَبْتُ إِلَى السُّوقِ أَمْسِ.', en: 'I went to the market yesterday.' }
+            ]
+          },
+          {
+            id: 'u13_2', ar: 'هَلْ كَتَبْتَ الرِّسَالَةَ؟', plain: 'هل كتبت الرسالة؟',
+            tr: 'hal katabta r-risāla?', en: 'Did you (m.) write the message?', lit: 'Did you-wrote the-message?',
+            root: 'ك-ت-ب', rootMeaning: 'write',
+            words: [
+              { ar: 'هَلْ', plain: 'هل', tr: 'hal', en: 'did' },
+              { ar: 'كَتَبْتَ', plain: 'كتبت', tr: 'katabta', en: 'you wrote (m.)' },
+              { ar: 'الرِّسَالَةَ', plain: 'الرسالة', tr: 'ar-risāla', en: 'the message' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'هَلْ كَتَبْتَ الرِّسَالَةَ؟', en: 'Did you write the message?' },
+              { sp: 'B', ar: 'نَعَمْ، كَتَبْتُهَا صَبَاحًا.', en: 'Yes, I wrote it in the morning.' }
+            ]
+          },
+          {
+            id: 'u13_3', ar: 'فَهِمْنَا الدَّرْسَ جَيِّدًا', plain: 'فهمنا الدرس جيدا',
+            tr: 'fahimnā d-darsa jayyidan', en: 'We understood the lesson well', lit: 'We-understood the-lesson well',
+            root: 'ف-ه-م', rootMeaning: 'understand',
+            words: [
+              { ar: 'فَهِمْنَا', plain: 'فهمنا', tr: 'fahimnā', en: 'we understood' },
+              { ar: 'الدَّرْسَ', plain: 'الدرس', tr: 'ad-darsa', en: 'the lesson' },
+              { ar: 'جَيِّدًا', plain: 'جيدا', tr: 'jayyidan', en: 'well' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'كَيْفَ كَانَ الدَّرْسُ؟', en: 'How was the lesson?' },
+              { sp: 'B', ar: 'فَهِمْنَا الدَّرْسَ جَيِّدًا.', en: 'We understood the lesson well.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 14, tier: 3, tierName: 'Tense Shifts & Pronouns',
+        title: 'Past Tense Verbs (He / She / They)',
+        subtitle: 'Narrate others’ actions using past stems and feminine -تْ / plural -ُوا.',
+        rootFocus: 'ق-ب-ل (Meet) & خ-ر-ج (Exit)',
+        frame: { ar: '[قَابَلَ / خَرَجَتْ / سَافَرُوا] ...', tr: 'qābala / kharajat / sāfarū', en: 'He met / she left / they traveled' },
+        items: [
+          {
+            id: 'u14_1', ar: 'قَابَلْتُ أَصْدِقَائِي بَعْدَ الْعَمَلِ', plain: 'قابلت أصدقائي بعد العمل',
+            tr: 'qābaltu aṣdiqāʾī baʿda l-ʿamal', en: 'I met my friends after work', lit: 'I-met friends-my after the-work',
+            root: 'ق-ب-ل', rootMeaning: 'meet',
+            words: [
+              { ar: 'قَابَلْتُ', plain: 'قابلت', tr: 'qābaltu', en: 'I met' },
+              { ar: 'أَصْدِقَائِي', plain: 'أصدقائي', tr: 'aṣdiqāʾī', en: 'my friends' },
+              { ar: 'بَعْدَ الْعَمَلِ', plain: 'بعد العمل', tr: 'baʿda l-ʿamal', en: 'after work' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'مَاذَا فَعَلْتَ مَسَاءً؟', en: 'What did you do in the evening?' },
+              { sp: 'B', ar: 'قَابَلْتُ أَصْدِقَائِي بَعْدَ الْعَمَلِ.', en: 'I met my friends after work.' }
+            ]
+          },
+          {
+            id: 'u14_2', ar: 'خَرَجَتْ مُبَكِّرَةً مِنَ الْبَيْتِ', plain: 'خرجت مبكرة من البيت',
+            tr: 'kharajat mubakkiratan mina l-bayt', en: 'She left the house early', lit: 'She-exited early from the-house',
+            root: 'خ-ر-ج', rootMeaning: 'exit, leave',
+            words: [
+              { ar: 'خَرَجَتْ', plain: 'خرجت', tr: 'kharajat', en: 'she left' },
+              { ar: 'مُبَكِّرَةً', plain: 'مبكرة', tr: 'mubakkiratan', en: 'early' },
+              { ar: 'مِنَ الْبَيْتِ', plain: 'من البيت', tr: 'mina l-bayt', en: 'from the house' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'أَيْنَ لَيْلَى؟', en: 'Where is Layla?' },
+              { sp: 'B', ar: 'خَرَجَتْ مُبَكِّرَةً مِنَ الْبَيْتِ.', en: 'She left the house early.' }
+            ]
+          },
+          {
+            id: 'u14_3', ar: 'سَافَرُوا إِلَى الْقَاهِرَةِ', plain: 'سافروا إلى القاهرة',
+            tr: 'sāfarū ilā l-qāhira', en: 'They traveled to Cairo', lit: 'They-traveled to the-Cairo',
+            root: 'س-ف-ر', rootMeaning: 'travel',
+            words: [
+              { ar: 'سَافَرُوا', plain: 'سافروا', tr: 'sāfarū', en: 'they traveled' },
+              { ar: 'إِلَى', plain: 'إلى', tr: 'ilā', en: 'to' },
+              { ar: 'الْقَاهِرَةِ', plain: 'القاهرة', tr: 'al-qāhira', en: 'Cairo' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'هَلْ هُمْ هُنَا؟', en: 'Are they here?' },
+              { sp: 'B', ar: 'لَا، سَافَرُوا إِلَى الْقَاهِرَةِ.', en: 'No, they traveled to Cairo.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 15, tier: 3, tierName: 'Tense Shifts & Pronouns',
+        title: 'Future Tense Verbs (سـ & سوف)',
+        subtitle: 'Project plans forward with سَأـ (near future) and سَوْفَ (planned future).',
+        rootFocus: 'ز-و-ر (Visit) & س-ف-ر (Travel)',
+        frame: { ar: '[سَأَ / سَوْفَ] [أَزُورُ / أُسَافِرُ] ...', tr: 'sa- / sawfa ...', en: 'I will visit / travel ...' },
+        items: [
+          {
+            id: 'u15_1', ar: 'سَنَزُورُ الْمَتْحَفَ غَدًا', plain: 'سنزور المتحف غدا',
+            tr: 'sa-nazūru l-matḥafa ghadan', en: 'We will visit the museum tomorrow', lit: 'Will-we-visit the-museum tomorrow',
+            root: 'ز-و-ر', rootMeaning: 'visit',
+            words: [
+              { ar: 'سَنَزُورُ', plain: 'سنزور', tr: 'sa-nazūru', en: 'we will visit' },
+              { ar: 'الْمَتْحَفَ', plain: 'المتحف', tr: 'al-matḥafa', en: 'the museum' },
+              { ar: 'غَدًا', plain: 'غدا', tr: 'ghadan', en: 'tomorrow' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'مَا هِيَ خُطَّتُنَا؟', en: 'What is our plan?' },
+              { sp: 'B', ar: 'سَنَزُورُ الْمَتْحَفَ غَدًا صَبَاحًا.', en: 'We will visit the museum tomorrow morning.' }
+            ]
+          },
+          {
+            id: 'u15_2', ar: 'سَأُسَافِرُ إِلَى الْمَطَارِ', plain: 'سأسافر إلى المطار',
+            tr: 'sa-usāfiru ilā l-maṭār', en: 'I will travel to the airport', lit: 'Will-I-travel to the-airport',
+            root: 'س-ف-ر', rootMeaning: 'travel',
+            words: [
+              { ar: 'سَأُسَافِرُ', plain: 'سأسافر', tr: 'sa-usāfiru', en: 'I will travel' },
+              { ar: 'إِلَى', plain: 'إلى', tr: 'ilā', en: 'to' },
+              { ar: 'الْمَطَارِ', plain: 'المطار', tr: 'al-maṭār', en: 'the airport' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'إِلَى أَيْنَ أَنْتَ ذَاهِبٌ؟', en: 'Where are you headed?' },
+              { sp: 'B', ar: 'سَأُسَافِرُ إِلَى الْمَطَارِ الآنَ.', en: 'I will travel to the airport now.' }
+            ]
+          },
+          {
+            id: 'u15_3', ar: 'سَوْفَ أَتَعَلَّمُ لَهْجَةً أَيْضًا', plain: 'سوف أتعلم لهجة أيضا',
+            tr: 'sawfa ataʿallamu lahjatan ayḍan', en: 'I will learn a dialect too', lit: 'Will I-learn dialect also',
+            root: 'ل-ه-ج', rootMeaning: 'speech, dialect',
+            words: [
+              { ar: 'سَوْفَ', plain: 'سوف', tr: 'sawfa', en: 'will' },
+              { ar: 'أَتَعَلَّمُ', plain: 'أتعلم', tr: 'ataʿallamu', en: 'I learn' },
+              { ar: 'لَهْجَةً', plain: 'لهجة', tr: 'lahjatan', en: 'a dialect' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'هَلْ تَكْتَفِي بِالْفُصْحَى؟', en: 'Is MSA enough for you?' },
+              { sp: 'B', ar: 'سَوْفَ أَتَعَلَّمُ لَهْجَةً أَيْضًا.', en: 'I will learn a dialect too.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 16, tier: 3, tierName: 'Tense Shifts & Pronouns',
+        title: 'Attached Object & Possessive Pronouns',
+        subtitle: 'Attach -ي (my/me), -كَ/-كِ (your), -هُ (his), -هَا (her), and -نَا (our/us).',
+        rootFocus: 'م-ل-ك (Own) & ص-ح-ب (Companion)',
+        frame: { ar: '[كِتَابِي / بَيْتُكَ / أَسَاعِدُكَ]', tr: 'kitābī / baytuka / usāʿiduka', en: 'My book / your house / I help you' },
+        items: [
+          {
+            id: 'u16_1', ar: 'هَذَا كِتَابِي وَذَلِكَ كِتَابُكَ', plain: 'هذا كتابي وذلك كتابك',
+            tr: 'hādhā kitābī wa-dhālika kitābuka', en: 'This is my book and that is your book', lit: 'This book-my and-that book-your',
+            root: 'ك-ت-ب', rootMeaning: 'book, write',
+            words: [
+              { ar: 'كِتَابِي', plain: 'كتابي', tr: 'kitābī', en: 'my book' },
+              { ar: 'وَذَلِكَ', plain: 'وذلك', tr: 'wa-dhālika', en: 'and that' },
+              { ar: 'كِتَابُكَ', plain: 'كتابك', tr: 'kitābuka', en: 'your book' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'أَيْنَ كِتَابِي؟', en: 'Where is my book?' },
+              { sp: 'B', ar: 'هَذَا كِتَابِي وَذَلِكَ كِتَابُكَ.', en: 'This is my book and that is your book.' }
+            ]
+          },
+          {
+            id: 'u16_2', ar: 'سَأُسَاعِدُهَا فِي الْمَشْرُوعِ', plain: 'سأساعدها في المشروع',
+            tr: 'sa-usāʿiduhā fī l-mashrūʿ', en: 'I will help her with the project', lit: 'Will-I-help-her in the-project',
+            root: 'س-ع-د', rootMeaning: 'help',
+            words: [
+              { ar: 'سَأُسَاعِدُهَا', plain: 'سأساعدها', tr: 'sa-usāʿiduhā', en: 'I will help her' },
+              { ar: 'فِي', plain: 'في', tr: 'fī', en: 'in' },
+              { ar: 'الْمَشْرُوعِ', plain: 'المشروع', tr: 'al-mashrūʿ', en: 'the project' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'هَلْ تَحْتَاجُ سَارَةُ مُسَاعَدَةً؟', en: 'Does Sara need help?' },
+              { sp: 'B', ar: 'نَعَمْ، سَأُسَاعِدُهَا فِي الْمَشْرُوعِ.', en: 'Yes, I will help her with the project.' }
+            ]
+          },
+          {
+            id: 'u16_3', ar: 'بَيْتُنَا قَرِيبٌ مِنْ هُنَا', plain: 'بيتنا قريب من هنا',
+            tr: 'baytunā qarībun min hunā', en: 'Our house is near here', lit: 'House-our near from here',
+            root: 'ب-ي-ت', rootMeaning: 'house, home',
+            words: [
+              { ar: 'بَيْتُنَا', plain: 'بيتنا', tr: 'baytunā', en: 'our house' },
+              { ar: 'قَرِيبٌ', plain: 'قريب', tr: 'qarībun', en: 'near' },
+              { ar: 'مِنْ هُنَا', plain: 'من هنا', tr: 'min hunā', en: 'from here' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'هَلْ نَمْشِي إِلَى الْبَيْتِ؟', en: 'Shall we walk home?' },
+              { sp: 'B', ar: 'بَيْتُنَا قَرِيبٌ مِنْ هُنَا.', en: 'Our house is near here.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 17, tier: 3, tierName: 'Tense Shifts & Pronouns',
+        title: 'Independent Pronouns (أنا، أنتَ، هي، هم)',
+        subtitle: 'Contrast subjects clearly using أنا، أنتَ، أنتِ، هو، هي، نحن، هم.',
+        rootFocus: 'ض-م-ر (Pronoun) & ف-ص-ل (Distinguish)',
+        frame: { ar: '[هُوَ / هِيَ / نَحْنُ] [مُهَنْدِسٌ / طَالِبَةٌ / جَاهِزُونَ]', tr: 'huwa / hiya / naḥnu ...', en: 'He / she / we are ...' },
+        items: [
+          {
+            id: 'u17_1', ar: 'أَنَا طَالِبٌ وَهِيَ مُعَلِّمَةٌ', plain: 'أنا طالب وهي معلمة',
+            tr: 'anā ṭālibun wa-hiya muʿallima', en: 'I am a student and she is a teacher', lit: 'I student and-she teacher',
+            root: 'ط-ل-ب', rootMeaning: 'seek, study',
+            words: [
+              { ar: 'أَنَا', plain: 'أنا', tr: 'anā', en: 'I' },
+              { ar: 'طَالِبٌ', plain: 'طالب', tr: 'ṭālibun', en: 'student (m.)' },
+              { ar: 'وَهِيَ مُعَلِّمَةٌ', plain: 'وهي معلمة', tr: 'wa-hiya muʿallima', en: 'and she is a teacher' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'مَنْ أَنْتَ وَمَنْ هِيَ؟', en: 'Who are you and who is she?' },
+              { sp: 'B', ar: 'أَنَا طَالِبٌ وَهِيَ مُعَلِّمَةٌ.', en: 'I am a student and she is a teacher.' }
+            ]
+          },
+          {
+            id: 'u17_2', ar: 'نَحْنُ جَاهِزُونَ لِلْبِدَايَةِ', plain: 'نحن جاهزون للبداية',
+            tr: 'naḥnu jāhizūna li-l-bidāya', en: 'We are ready to begin', lit: 'We ready for-the-beginning',
+            root: 'ج-ه-ز', rootMeaning: 'prepare, ready',
+            words: [
+              { ar: 'نَحْنُ', plain: 'نحن', tr: 'naḥnu', en: 'we' },
+              { ar: 'جَاهِزُونَ', plain: 'جاهزون', tr: 'jāhizūna', en: 'ready' },
+              { ar: 'لِلْبِدَايَةِ', plain: 'للبداية', tr: 'li-l-bidāya', en: 'for the start' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'هَلِ الْفَرِيقُ مُسْتَعِدٌّ؟', en: 'Is the team ready?' },
+              { sp: 'B', ar: 'نَحْنُ جَاهِزُونَ لِلْبِدَايَةِ.', en: 'We are ready to begin.' }
+            ]
+          },
+          {
+            id: 'u17_3', ar: 'هُمْ يَعْمَلُونَ فِي الْمَدِينَةِ', plain: 'هم يعملون في المدينة',
+            tr: 'hum yaʿmalūna fī l-madīna', en: 'They work in the city', lit: 'They work in the-city',
+            root: 'ع-م-ل', rootMeaning: 'work',
+            words: [
+              { ar: 'هُمْ', plain: 'هم', tr: 'hum', en: 'they (m.)' },
+              { ar: 'يَعْمَلُونَ', plain: 'يعملون', tr: 'yaʿmalūna', en: 'they work' },
+              { ar: 'فِي الْمَدِينَةِ', plain: 'في المدينة', tr: 'fī l-madīna', en: 'in the city' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'أَيْنَ يَعْمَلُونَ؟', en: 'Where do they work?' },
+              { sp: 'B', ar: 'هُمْ يَعْمَلُونَ فِي الْمَدِينَةِ.', en: 'They work in the city.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 18, tier: 3, tierName: 'Tense Shifts & Pronouns',
+        title: 'Demonstratives (هذا، هذه، هؤلاء، ذلك)',
+        subtitle: 'Point out near and far items with gender and plural agreement.',
+        rootFocus: 'ش-و-ر (Point) & د-ل-ل (Indicate)',
+        frame: { ar: '[هَذَا / هَذِهِ / ذَلِكَ] [الاسم] ...', tr: 'hādhā / hādhihi / dhālika ...', en: 'This / that ...' },
+        items: [
+          {
+            id: 'u18_1', ar: 'هَذَا الْقَلَمُ جَدِيدٌ وَهَذِهِ الْوَرَقَةُ لَهُ', plain: 'هذا القلم جديد وهذه الورقة له',
+            tr: 'hādhā l-qalamu jadīdun wa-hādhihi l-waraqatu lah', en: 'This pen is new and this paper is for it', lit: 'This the-pen new and-this the-paper for-it',
+            root: 'ج-د-د', rootMeaning: 'new',
+            words: [
+              { ar: 'هَذَا', plain: 'هذا', tr: 'hādhā', en: 'this (m.)' },
+              { ar: 'هَذِهِ', plain: 'هذه', tr: 'hādhihi', en: 'this (f.)' },
+              { ar: 'جَدِيدٌ', plain: 'جديد', tr: 'jadīdun', en: 'new' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'مَا هَذَا؟', en: 'What is this?' },
+              { sp: 'B', ar: 'هَذَا الْقَلَمُ جَدِيدٌ وَهَذِهِ الْوَرَقَةُ لَهُ.', en: 'This pen is new and this paper is for it.' }
+            ]
+          },
+          {
+            id: 'u18_2', ar: 'هَؤُلَاءِ ضُيُوفُنَا الْجُدُدُ', plain: 'هؤلاء ضيوفنا الجدد',
+            tr: 'hāʾulāʾi ḍuyūfunā l-judud', en: 'These are our new guests', lit: 'These guests-our the-new',
+            root: 'ض-ي-ف', rootMeaning: 'guest, host',
+            words: [
+              { ar: 'هَؤُلَاءِ', plain: 'هؤلاء', tr: 'hāʾulāʾi', en: 'these (people)' },
+              { ar: 'ضُيُوفُنَا', plain: 'ضيوفنا', tr: 'ḍuyūfunā', en: 'our guests' },
+              { ar: 'الْجُدُدُ', plain: 'الجدد', tr: 'al-judud', en: 'the new' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'مَنْ هَؤُلَاءِ؟', en: 'Who are these people?' },
+              { sp: 'B', ar: 'هَؤُلَاءِ ضُيُوفُنَا الْجُدُدُ.', en: 'These are our new guests.' }
+            ]
+          },
+          {
+            id: 'u18_3', ar: 'ذَلِكَ الْمَبْنَى قَدِيمٌ وَجَمِيلٌ', plain: 'ذلك المبنى قديم وجميل',
+            tr: 'dhālika l-mabnā qadīmun wa-jamīl', en: 'That building is old and beautiful', lit: 'That the-building old and-beautiful',
+            root: 'ق-د-م', rootMeaning: 'old, ancient',
+            words: [
+              { ar: 'ذَلِكَ', plain: 'ذلك', tr: 'dhālika', en: 'that' },
+              { ar: 'قَدِيمٌ', plain: 'قديم', tr: 'qadīmun', en: 'old' },
+              { ar: 'وَجَمِيلٌ', plain: 'وجميل', tr: 'wa-jamīl', en: 'and beautiful' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'أَيُّ مَبْنًى تَقْصِدُ؟', en: 'Which building do you mean?' },
+              { sp: 'B', ar: 'ذَلِكَ الْمَبْنَى قَدِيمٌ وَجَمِيلٌ.', en: 'That building is old and beautiful.' }
+            ]
+          }
+        ]
+      },
+
+      // TIER 4: REAL-WORLD ROLEPLAYS & NUANCE (Units 19–24)
+      {
+        id: 19, tier: 4, tierName: 'Real-World Roleplays & Nuance',
+        title: 'Roleplay: Café & Dining',
+        subtitle: 'Customize orders, ask about ingredients, and handle restaurant etiquette.',
+        rootFocus: 'ط-ب-خ (Cook) & ن-ق-ص (Less)',
+        frame: { ar: 'بِدُونِ [مكون] وَمَعَ [مكون]، لَوْ سَمَحْتَ', tr: 'bidūni ... wa-maʿa ...', en: 'Without ... and with ..., please' },
+        items: [
+          {
+            id: 'u19_1', ar: 'قَهْوَةً بِدُونِ سُكَّرٍ لَوْ سَمَحْتَ', plain: 'قهوة بدون سكر لو سمحت',
+            tr: 'qahwatan bidūni sukkarin law samaḥt', en: 'A coffee without sugar, please', lit: 'Coffee without sugar if you-permitted',
+            root: 'د-و-ن', rootMeaning: 'without, below',
+            words: [
+              { ar: 'بِدُونِ', plain: 'بدون', tr: 'bidūni', en: 'without' },
+              { ar: 'سُكَّرٍ', plain: 'سكر', tr: 'sukkarin', en: 'sugar' },
+              { ar: 'لَوْ سَمَحْتَ', plain: 'لو سمحت', tr: 'law samaḥt', en: 'please' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'كَيْفَ تُرِيدُ الْقَهْوَةَ؟', en: 'How do you want the coffee?' },
+              { sp: 'B', ar: 'قَهْوَةً بِدُونِ سُكَّرٍ لَوْ سَمَحْتَ.', en: 'A coffee without sugar, please.' }
+            ]
+          },
+          {
+            id: 'u19_2', ar: 'مَاذَا تَنْصَحُنِي بِهِ الْيَوْمَ؟', plain: 'ماذا تنصحني به اليوم؟',
+            tr: 'mādhā tanṣaḥunī bihi l-yawm?', en: 'What do you recommend today?', lit: 'What you-advise-me with-it today?',
+            root: 'ن-ص-ح', rootMeaning: 'advise, recommend',
+            words: [
+              { ar: 'مَاذَا', plain: 'ماذا', tr: 'mādhā', en: 'what' },
+              { ar: 'تَنْصَحُنِي', plain: 'تنصحني', tr: 'tanṣaḥunī', en: 'you recommend me' },
+              { ar: 'الْيَوْمَ', plain: 'اليوم', tr: 'al-yawm', en: 'today' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'مَاذَا تَنْصَحُنِي بِهِ الْيَوْمَ؟', en: 'What do you recommend today?' },
+              { sp: 'B', ar: 'السَّمَكُ الْمَشْوِيُّ رَائِعٌ.', en: 'The grilled fish is wonderful.' }
+            ]
+          },
+          {
+            id: 'u19_3', ar: 'هَلْ هَذَا الطَّبَقُ حَارٌّ؟', plain: 'هل هذا الطبق حار؟',
+            tr: 'hal hādhā ṭ-ṭabaqu ḥārr?', en: 'Is this dish spicy?', lit: 'Is this the-dish hot/spicy?',
+            root: 'ح-ر-ر', rootMeaning: 'heat, spicy',
+            words: [
+              { ar: 'هَلْ', plain: 'هل', tr: 'hal', en: 'is' },
+              { ar: 'هَذَا الطَّبَقُ', plain: 'هذا الطبق', tr: 'hādhā ṭ-ṭabaq', en: 'this dish' },
+              { ar: 'حَارٌّ', plain: 'حار', tr: 'ḥārr', en: 'spicy/hot' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'هَلْ هَذَا الطَّبَقُ حَارٌّ؟', en: 'Is this dish spicy?' },
+              { sp: 'B', ar: 'مُعْتَدِلٌ، وَلَيْسَ حَارًّا جِدًّا.', en: 'Mild, and not very spicy.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 20, tier: 4, tierName: 'Real-World Roleplays & Nuance',
+        title: 'Roleplay: Transit & Directions',
+        subtitle: 'Buy tickets, verify stops, and ask locals to clarify street directions.',
+        rootFocus: 'ر-ك-ب (Ride) & ن-ز-ل (Get off)',
+        frame: { ar: 'هَلْ يَتَوَقَّفُ هَذَا [القطار/الباص] عِنْدَ ...؟', tr: 'hal yatawaqqafu hādhā ... ʿinda ...?', en: 'Does this ... stop at ...?' },
+        items: [
+          {
+            id: 'u20_1', ar: 'تَذْكِرَةً وَاحِدَةً إِلَى الْمَرْكَزِ', plain: 'تذكرة واحدة إلى المركز',
+            tr: 'tadhkiratan wāḥidatan ilā l-markaz', en: 'One ticket to the center', lit: 'Ticket one to the-center',
+            root: 'ذ-ك-ر', rootMeaning: 'remember, ticket',
+            words: [
+              { ar: 'تَذْكِرَةً', plain: 'تذكرة', tr: 'tadhkiratan', en: 'a ticket' },
+              { ar: 'وَاحِدَةً', plain: 'واحدة', tr: 'wāḥidatan', en: 'one' },
+              { ar: 'إِلَى الْمَرْكَزِ', plain: 'إلى المركز', tr: 'ilā l-markaz', en: 'to the center' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'تَذْكِرَةً وَاحِدَةً إِلَى الْمَرْكَزِ.', en: 'One ticket to the center.' },
+              { sp: 'B', ar: 'مِنَ الرَّصِيفِ الثَّانِي، لَوْ سَمَحْتَ.', en: 'From platform two, please.' }
+            ]
+          },
+          {
+            id: 'u20_2', ar: 'أَيْنَ يَجِبُ أَنْ أَنْزِلَ؟', plain: 'أين يجب أن أنزل؟',
+            tr: 'ayna yajibu an anzila?', en: 'Where should I get off?', lit: 'Where is-necessary that I-descend?',
+            root: 'ن-ز-ل', rootMeaning: 'descend, alight',
+            words: [
+              { ar: 'أَيْنَ', plain: 'أين', tr: 'ayna', en: 'where' },
+              { ar: 'يَجِبُ أَنْ', plain: 'يجب أن', tr: 'yajibu an', en: 'should' },
+              { ar: 'أَنْزِلَ', plain: 'أنزل', tr: 'anzila', en: 'I get off' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'أَيْنَ يَجِبُ أَنْ أَنْزِلَ؟', en: 'Where should I get off?' },
+              { sp: 'B', ar: 'فِي الْمَحَطَّةِ الْقَادِمَةِ.', en: 'At the next station.' }
+            ]
+          },
+          {
+            id: 'u20_3', ar: 'الْعَدَّادُ يَعْمَلُ، صَحِيحٌ؟', plain: 'العداد يعمل، صحيح؟',
+            tr: 'al-ʿaddādu yaʿmalu, ṣaḥīḥ?', en: 'The meter is working, right?', lit: 'The-counter works, correct?',
+            root: 'ع-د-د', rootMeaning: 'count, meter',
+            words: [
+              { ar: 'الْعَدَّادُ', plain: 'العداد', tr: 'al-ʿaddādu', en: 'the meter' },
+              { ar: 'يَعْمَلُ', plain: 'يعمل', tr: 'yaʿmalu', en: 'works' },
+              { ar: 'صَحِيحٌ', plain: 'صحيح', tr: 'ṣaḥīḥ', en: 'right/correct' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'الْعَدَّادُ يَعْمَلُ، صَحِيحٌ؟', en: 'The meter is working, right?' },
+              { sp: 'B', ar: 'نَعَمْ، تَفَضَّلْ بِالدُّخُولِ.', en: 'Yes, please get in.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 21, tier: 4, tierName: 'Real-World Roleplays & Nuance',
+        title: 'Roleplay: Shopping & Bargaining',
+        subtitle: 'Compare options, ask for discounts politely, and close a purchase.',
+        rootFocus: 'خ-ف-ض (Discount) & ب-د-ل (Exchange)',
+        frame: { ar: 'هَلْ يُمْكِنُ تَخْفِيضُ السِّعْرِ قَلِيلًا؟', tr: 'hal yumkinu takhfīḍu s-siʿri qalīlan?', en: 'Can you lower the price a little?' },
+        items: [
+          {
+            id: 'u21_1', ar: 'هَلْ يُمْكِنُ تَخْفِيضُ السِّعْرِ؟', plain: 'هل يمكن تخفيض السعر؟',
+            tr: 'hal yumkinu takhfīḍu s-siʿr?', en: 'Can you lower the price?', lit: 'Is-possible lowering the-price?',
+            root: 'خ-ف-ض', rootMeaning: 'lower, discount',
+            words: [
+              { ar: 'هَلْ يُمْكِنُ', plain: 'هل يمكن', tr: 'hal yumkinu', en: 'is it possible' },
+              { ar: 'تَخْفِيضُ', plain: 'تخفيض', tr: 'takhfīḍu', en: 'lowering' },
+              { ar: 'السِّعْرِ', plain: 'السعر', tr: 'as-siʿr', en: 'the price' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'هَلْ يُمْكِنُ تَخْفِيضُ السِّعْرِ؟', en: 'Can you lower the price?' },
+              { sp: 'B', ar: 'لَكَ خَصْمٌ عَشَرَةُ فِي الْمِائَةِ.', en: 'For you, a ten percent discount.' }
+            ]
+          },
+          {
+            id: 'u21_2', ar: 'هَلْ يُوجَدُ مَقَاسٌ أَكْبَرُ؟', plain: 'هل يوجد مقاس أكبر؟',
+            tr: 'hal yūjadu maqāsun akbar?', en: 'Is there a larger size?', lit: 'Is-found size larger?',
+            root: 'و-ج-د', rootMeaning: 'find, exist',
+            words: [
+              { ar: 'هَلْ يُوجَدُ', plain: 'هل يوجد', tr: 'hal yūjadu', en: 'is there' },
+              { ar: 'مَقَاسٌ', plain: 'مقاس', tr: 'maqāsun', en: 'a size' },
+              { ar: 'أَكْبَرُ', plain: 'أكبر', tr: 'akbar', en: 'larger' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'هَلْ يُوجَدُ مَقَاسٌ أَكْبَرُ؟', en: 'Is there a larger size?' },
+              { sp: 'B', ar: 'سَأَتَحَقَّقُ مِنَ الْمَخْزَنِ.', en: "I'll check the stockroom." }
+            ]
+          },
+          {
+            id: 'u21_3', ar: 'سَآخُذُ هَذَا، شُكْرًا', plain: 'سآخذ هذا، شكرا',
+            tr: 'sa-ākhudhu hādhā, shukran', en: 'I will take this one, thanks', lit: 'Will-I-take this, thanks',
+            root: 'أ-خ-ذ', rootMeaning: 'take',
+            words: [
+              { ar: 'سَآخُذُ', plain: 'سآخذ', tr: 'sa-ākhudhu', en: 'I will take' },
+              { ar: 'هَذَا', plain: 'هذا', tr: 'hādhā', en: 'this' },
+              { ar: 'شُكْرًا', plain: 'شكرا', tr: 'shukran', en: 'thanks' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'هَلْ أُغَلِّفُهُ لَكَ؟', en: 'Shall I wrap it for you?' },
+              { sp: 'B', ar: 'سَآخُذُ هَذَا، شُكْرًا.', en: 'I will take this one, thanks.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 22, tier: 4, tierName: 'Real-World Roleplays & Nuance',
+        title: 'Roleplay: Hotel & Appointments',
+        subtitle: 'Check in, confirm reservations, and reschedule appointments politely.',
+        rootFocus: 'ح-ج-ز (Reserve) & ع-و-د (Appointment)',
+        frame: { ar: 'لَدَيَّ حَجْزٌ بِاسْمِ [الاسم]', tr: 'ladayya ḥajzun bi-smi ...', en: 'I have a reservation under ...' },
+        items: [
+          {
+            id: 'u22_1', ar: 'لَدَيَّ حَجْزٌ بِاسْمِ سَامِي', plain: 'لدي حجز باسم سامي',
+            tr: 'ladayya ḥajzun bi-smi Sāmī', en: 'I have a reservation under Sami', lit: 'With-me reservation by-name Sami',
+            root: 'ح-ج-ز', rootMeaning: 'reserve, book',
+            words: [
+              { ar: 'لَدَيَّ', plain: 'لدي', tr: 'ladayya', en: 'I have' },
+              { ar: 'حَجْزٌ', plain: 'حجز', tr: 'ḥajzun', en: 'a reservation' },
+              { ar: 'بِاسْمِ', plain: 'باسم', tr: 'bi-smi', en: 'under the name' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'أَهْلًا بِكَ، كَيْفَ أَخْدِمُكَ؟', en: 'Welcome, how can I help you?' },
+              { sp: 'B', ar: 'لَدَيَّ حَجْزٌ بِاسْمِ سَامِي.', en: 'I have a reservation under Sami.' }
+            ]
+          },
+          {
+            id: 'u22_2', ar: 'هَلْ يُمْكِنُ تَأْجِيلُ الْمَوْعِدِ؟', plain: 'هل يمكن تأجيل الموعد؟',
+            tr: 'hal yumkinu taʾjīlu l-mawʿid?', en: 'Can we reschedule the appointment?', lit: 'Is-possible postponing the-appointment?',
+            root: 'و-ع-د', rootMeaning: 'promise, appointment',
+            words: [
+              { ar: 'هَلْ يُمْكِنُ', plain: 'هل يمكن', tr: 'hal yumkinu', en: 'is it possible' },
+              { ar: 'تَأْجِيلُ', plain: 'تأجيل', tr: 'taʾjīlu', en: 'postponing' },
+              { ar: 'الْمَوْعِدِ', plain: 'الموعد', tr: 'al-mawʿid', en: 'the appointment' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'هَلْ يُمْكِنُ تَأْجِيلُ الْمَوْعِدِ؟', en: 'Can we reschedule the appointment?' },
+              { sp: 'B', ar: 'نَعَمْ، إِلَى غَدٍ ظُهْرًا.', en: 'Yes, to tomorrow at noon.' }
+            ]
+          },
+          {
+            id: 'u22_3', ar: 'مَا كَلِمَةُ سِرِّ الْإِنْتَرْنِتِ؟', plain: 'ما كلمة سر الإنترنت؟',
+            tr: 'mā kalimat sirri l-intarnit?', en: 'What is the Wi-Fi password?', lit: 'What word secret the-internet?',
+            root: 'س-ر-ر', rootMeaning: 'secret',
+            words: [
+              { ar: 'كَلِمَةُ', plain: 'كلمة', tr: 'kalimatu', en: 'word' },
+              { ar: 'سِرِّ', plain: 'سر', tr: 'sirri', en: 'secret/password' },
+              { ar: 'الْإِنْتَرْنِتِ', plain: 'الإنترنت', tr: 'al-intarnit', en: 'the internet' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'مَا كَلِمَةُ سِرِّ الْإِنْتَرْنِتِ؟', en: 'What is the Wi-Fi password?' },
+              { sp: 'B', ar: 'مَكْتُوبَةٌ عَلَى بِطَاقَةِ الْغُرْفَةِ.', en: 'It is written on the room card.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 23, tier: 4, tierName: 'Real-World Roleplays & Nuance',
+        title: 'Roleplay: Work & Meetings',
+        subtitle: 'Introduce your role, clarify action items, and summarize next steps.',
+        rootFocus: 'ع-م-ل (Work) & ن-س-ق (Coordinate)',
+        frame: { ar: 'سَنُرَكِّزُ الْيَوْمَ عَلَى [الموضوع]', tr: 'sa-nurakkizu l-yawma ʿalā ...', en: 'Today we will focus on ...' },
+        items: [
+          {
+            id: 'u23_1', ar: 'أَعْمَلُ فِي شَرِكَةٍ تَقْنِيَّةٍ', plain: 'أعمل في شركة تقنية',
+            tr: 'aʿmalu fī sharikatin taqniyya', en: 'I work at a tech company', lit: 'I-work in company technical',
+            root: 'ع-م-ل', rootMeaning: 'work, action',
+            words: [
+              { ar: 'أَعْمَلُ', plain: 'أعمل', tr: 'aʿmalu', en: 'I work' },
+              { ar: 'فِي', plain: 'في', tr: 'fī', en: 'in/at' },
+              { ar: 'شَرِكَةٍ تَقْنِيَّةٍ', plain: 'شركة تقنية', tr: 'sharikatin taqniyya', en: 'a tech company' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'مَاذَا تَعْمَلُ؟', en: 'What do you do for work?' },
+              { sp: 'B', ar: 'أَعْمَلُ فِي شَرِكَةٍ تَقْنِيَّةٍ.', en: 'I work at a tech company.' }
+            ]
+          },
+          {
+            id: 'u23_2', ar: 'هَلْ يُمْكِنُ تَوْضِيحُ هَذِهِ النُّقْطَةِ؟', plain: 'هل يمكن توضيح هذه النقطة؟',
+            tr: 'hal yumkinu tawḍīḥu hādhihi n-nuqṭa?', en: 'Can you clarify this point?', lit: 'Is-possible clarifying this the-point?',
+            root: 'و-ض-ح', rootMeaning: 'clear, clarify',
+            words: [
+              { ar: 'تَوْضِيحُ', plain: 'توضيح', tr: 'tawḍīḥu', en: 'clarifying' },
+              { ar: 'هَذِهِ', plain: 'هذه', tr: 'hādhihi', en: 'this' },
+              { ar: 'النُّقْطَةِ', plain: 'النقطة', tr: 'an-nuqṭa', en: 'the point' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'هَلْ يُمْكِنُ تَوْضِيحُ هَذِهِ النُّقْطَةِ؟', en: 'Can you clarify this point?' },
+              { sp: 'B', ar: 'بِالتَّأْكِيدِ، سَأَشْرَحُهَا بِاخْتِصَارٍ.', en: 'Of course, I will explain it briefly.' }
+            ]
+          },
+          {
+            id: 'u23_3', ar: 'نُرْسِلُ التَّقْرِيرَ قَبْلَ الْمَسَاءِ', plain: 'نرسل التقرير قبل المساء',
+            tr: 'nursilu t-taqrīra qabla l-masāʾ', en: 'We will send the report before evening', lit: 'We-send the-report before the-evening',
+            root: 'ر-س-ل', rootMeaning: 'send, message',
+            words: [
+              { ar: 'نُرْسِلُ', plain: 'نرسل', tr: 'nursilu', en: 'we send' },
+              { ar: 'التَّقْرِيرَ', plain: 'التقرير', tr: 'at-taqrīra', en: 'the report' },
+              { ar: 'قَبْلَ الْمَسَاءِ', plain: 'قبل المساء', tr: 'qabla l-masāʾ', en: 'before evening' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'مَتَى يَصِلُ التَّقْرِيرُ؟', en: 'When will the report arrive?' },
+              { sp: 'B', ar: 'نُرْسِلُ التَّقْرِيرَ قَبْلَ الْمَسَاءِ.', en: 'We will send the report before evening.' }
+            ]
+          }
+        ]
+      },
+      {
+        id: 24, tier: 4, tierName: 'Real-World Roleplays & Nuance',
+        title: 'Roleplay: Opinions & Storytelling',
+        subtitle: 'Frame viewpoints, acknowledge nuance, and tie past experiences to growth.',
+        rootFocus: 'ر-أ-ي (Opinion) & ح-س-ن (Improve)',
+        frame: { ar: 'مِنْ وِجْهَةِ نَظَرِي، [الرأي]', tr: 'min wijhati naẓarī, ...', en: 'From my point of view, ...' },
+        items: [
+          {
+            id: 'u24_1', ar: 'فِي رَأْيِي، هَذِهِ فِكْرَةٌ مُمْتَازَةٌ', plain: 'في رأيي، هذه فكرة ممتازة',
+            tr: 'fī raʾyī, hādhihi fikratun mumtāza', en: 'In my opinion, this is an excellent idea', lit: 'In view-my, this idea excellent',
+            root: 'ر-أ-ي', rootMeaning: 'see, opinion',
+            words: [
+              { ar: 'فِي رَأْيِي', plain: 'في رأيي', tr: 'fī raʾyī', en: 'in my opinion' },
+              { ar: 'هَذِهِ', plain: 'هذه', tr: 'hādhihi', en: 'this (f.)' },
+              { ar: 'فِكْرَةٌ مُمْتَازَةٌ', plain: 'فكرة ممتازة', tr: 'fikratun mumtāza', en: 'excellent idea' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'مَا رَأْيُكَ فِي السَّفَرِ غَدًا؟', en: 'What do you think of traveling tomorrow?' },
+              { sp: 'B', ar: 'فِي رَأْيِي، هَذِهِ فِكْرَةٌ مُمْتَازَةٌ!', en: 'In my opinion, that is an excellent idea!' }
+            ]
+          },
+          {
+            id: 'u24_2', ar: 'أَتَّفِقُ مَعَكَ تَمَامًا', plain: 'أتفق معك تماما',
+            tr: 'attafiqu maʿaka tamāman', en: 'I completely agree with you', lit: 'I-agree with-you completely',
+            root: 'و-ف-ق', rootMeaning: 'agree, succeed',
+            words: [
+              { ar: 'أَتَّفِقُ', plain: 'أتفق', tr: 'attafiqu', en: 'I agree' },
+              { ar: 'مَعَكَ', plain: 'معك', tr: 'maʿaka', en: 'with you' },
+              { ar: 'تَمَامًا', plain: 'تماما', tr: 'tamāman', en: 'completely' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'التَّعَلُّمُ يَحْتَاجُ إِلَى صَبْرٍ.', en: 'Learning requires patience.' },
+              { sp: 'B', ar: 'نَعَمْ، أَتَّفِقُ مَعَكَ تَمَامًا.', en: 'Yes, I completely agree with you.' }
+            ]
+          },
+          {
+            id: 'u24_3', ar: 'شَيْئًا فَشَيْئًا تَتَحَسَّنُ اللُّغَةُ', plain: 'شيئا فشيئا تتحسن اللغة',
+            tr: 'shayʾan fa-shayʾan tataḥassanu l-lugha', en: 'Little by little, the language improves', lit: 'Thing then-thing improves the-language',
+            root: 'ح-س-ن', rootMeaning: 'improve, good',
+            words: [
+              { ar: 'شَيْئًا فَشَيْئًا', plain: 'شيئا فشيئا', tr: 'shayʾan fa-shayʾan', en: 'little by little' },
+              { ar: 'تَتَحَسَّنُ', plain: 'تتحسن', tr: 'tataḥassanu', en: 'improves' },
+              { ar: 'اللُّغَةُ', plain: 'اللغة', tr: 'al-lugha', en: 'the language' }
+            ],
+            dialogue: [
+              { sp: 'A', ar: 'الْعَرَبِيَّةُ صَعْبَةٌ قَلِيلًا.', en: 'Arabic is a little hard.' },
+              { sp: 'B', ar: 'لَا تَقْلَقْ، شَيْئًا فَشَيْئًا تَتَحَسَّنُ اللُّغَةُ.', en: "Don't worry, little by little the language improves." }
+            ]
+          }
+        ]
+      }
+    ];
+
+    const ALL_ITEMS = UNITS.flatMap(u => u.items.map(it => ({ ...it, unitId: u.id, unitTitle: u.title })));
+
+    /*************************************************************************
+     * 1B. UNIT TARGET CONVERSATION BLUEPRINTS (3-5 TURNS + BACKWARD CHUNKS)
+     *     Every unit maps back to its building-block item IDs and provides
+     *     backward-buildup chunks for full-conversation synthesis.
+     *************************************************************************/
+    const UNIT_CONVERSATIONS = {
+      1: {
+        title: 'Opening a Polite Exchange',
+        context: 'Greeting someone on the street, checking in, and asking for slow clarity.',
+        turns: [
+          { id: 'u1_t1', sp: 'A', ar: 'السَّلَامُ عَلَيْكُمْ، كَيْفَ حَالُكَ؟', plain: 'السلام عليكم، كيف حالك؟', tr: 'as-salāmu ʿalaykum, kayfa ḥāluka?', en: 'Peace be upon you, how are you?', slotNote: 'Swap -كَ (m.) for -كِ (f.)', itemIds: ['u1_1', 'u1_2'], chunks: ['حَالُكَ؟', 'كَيْفَ حَالُكَ؟', 'السَّلَامُ عَلَيْكُمْ، كَيْفَ حَالُكَ؟'] },
+          { id: 'u1_t2', sp: 'B', ar: 'أَنَا بِخَيْرٍ، شُكْرًا لَكَ.', plain: 'أنا بخير، شكرا لك.', tr: 'anā bi-khayr, shukran laka.', en: 'I am well, thank you.', slotNote: 'Core frame: أنا بخير', itemIds: ['u1_3'], chunks: ['شُكْرًا لَكَ.', 'بِخَيْرٍ، شُكْرًا لَكَ.', 'أَنَا بِخَيْرٍ، شُكْرًا لَكَ.'] },
+          { id: 'u1_t3', sp: 'A', ar: 'تَكَلَّمْ بِبُطْءٍ مِنْ فَضْلِكَ.', plain: 'تكلم ببطء من فضلك.', tr: 'takallam bi-buṭʾin min faḍlika.', en: 'Speak slowly, please.', slotNote: 'Polite request tail', itemIds: ['u1_4'], chunks: ['مِنْ فَضْلِكَ.', 'بِبُطْءٍ مِنْ فَضْلِكَ.', 'تَكَلَّمْ بِبُطْءٍ مِنْ فَضْلِكَ.'] },
+          { id: 'u1_t4', sp: 'B', ar: 'عَفْوًا، هَلْ تَفْهَمُ الْآنَ؟', plain: 'عفوا، هل تفهم الآن؟', tr: 'ʿafwan, hal tafhamu l-ān?', en: 'Excuse me, do you understand now?', slotNote: 'Check comprehension', itemIds: ['u1_5'], chunks: ['الْآنَ؟', 'هَلْ تَفْهَمُ الْآنَ؟', 'عَفْوًا، هَلْ تَفْهَمُ الْآنَ؟'] }
+        ]
+      },
+      2: {
+        title: 'First Introductions',
+        context: 'Exchanging names, origins, and a warm welcome.',
+        turns: [
+          { id: 'u2_t1', sp: 'A', ar: 'مَرْحَبًا، مَا اسْمُكَ؟', plain: 'مرحبا، ما اسمك؟', tr: 'marḥaban, mā ismuka?', en: 'Hello, what is your name?', slotNote: 'Gendered suffix -كَ / -كِ', itemIds: ['u2_1'], chunks: ['اسْمُكَ؟', 'مَا اسْمُكَ؟', 'مَرْحَبًا، مَا اسْمُكَ؟'] },
+          { id: 'u2_t2', sp: 'B', ar: 'اِسْمِي لَيْلَى، وَأَنْتَ؟', plain: 'اسمي ليلى، وأنت؟', tr: 'ismī Laylā, wa-anta?', en: 'My name is Layla, and you?', slotNote: 'Swap any name after اسمي', itemIds: ['u2_2'], chunks: ['وَأَنْتَ؟', 'اِسْمِي لَيْلَى، وَأَنْتَ؟'] },
+          { id: 'u2_t3', sp: 'A', ar: 'مِنْ أَيْنَ أَنْتَ؟', plain: 'من أين أنت؟', tr: 'min ayna anta?', en: 'Where are you from?', slotNote: 'Origin question', itemIds: ['u2_3'], chunks: ['أَنْتَ؟', 'مِنْ أَيْنَ أَنْتَ؟'] },
+          { id: 'u2_t4', sp: 'B', ar: 'تَشَرَّفْنَا بِمَعْرِفَتِكَ.', plain: 'تشرفنا بمعرفتك.', tr: 'tasharrafnā bi-maʿrifatika.', en: 'Nice to meet you.', slotNote: 'Formal warm closing', itemIds: ['u2_4'], chunks: ['بِمَعْرِفَتِكَ.', 'تَشَرَّفْنَا بِمَعْرِفَتِكَ.'] }
+        ]
+      },
+      3: {
+        title: 'At the Neighborhood Café',
+        context: 'Ordering drinks, praising food, and asking for the check.',
+        turns: [
+          { id: 'u3_t1', sp: 'A', ar: 'أُرِيدُ قَهْوَةً مِنْ فَضْلِكَ.', plain: 'أريد قهوة من فضلك.', tr: 'urīdu qahwatan min faḍlika.', en: 'I would like a coffee, please.', slotNote: 'Swap drink noun in slot', itemIds: ['u3_1'], chunks: ['مِنْ فَضْلِكَ.', 'قَهْوَةً مِنْ فَضْلِكَ.', 'أُرِيدُ قَهْوَةً مِنْ فَضْلِكَ.'] },
+          { id: 'u3_t2', sp: 'B', ar: 'نَعَمْ، هَلْ عِنْدَكُمْ شَايٌ أَيْضًا؟', plain: 'نعم، هل عندكم شاي أيضا؟', tr: 'naʿam, hal ʿindakum shāy ayḍan?', en: 'Yes, do you have tea too?', slotNote: 'Add أيضا for "also"', itemIds: ['u3_2'], chunks: ['شَايٌ أَيْضًا؟', 'عِنْدَكُمْ شَايٌ أَيْضًا؟', 'نَعَمْ، هَلْ عِنْدَكُمْ شَايٌ أَيْضًا؟'] },
+          { id: 'u3_t3', sp: 'A', ar: 'الطَّعَامُ لَذِيذٌ جِدًّا.', plain: 'الطعام لذيذ جدا.', tr: 'aṭ-ṭaʿāmu ladhīdhun jiddan.', en: 'The food is very delicious.', slotNote: 'Intensifier جدا', itemIds: ['u3_3'], chunks: ['جِدًّا.', 'لَذِيذٌ جِدًّا.', 'الطَّعَامُ لَذِيذٌ جِدًّا.'] },
+          { id: 'u3_t4', sp: 'A', ar: 'الْحِسَابَ مِنْ فَضْلِكَ.', plain: 'الحساب من فضلك.', tr: 'al-ḥisāba min faḍlika.', en: 'The bill, please.', slotNote: 'Closing request', itemIds: ['u3_4'], chunks: ['مِنْ فَضْلِكَ.', 'الْحِسَابَ مِنْ فَضْلِكَ.'] }
+        ]
+      },
+      4: {
+        title: 'Finding the Station',
+        context: 'Asking distance, following turns, and confirming the route.',
+        turns: [
+          { id: 'u4_t1', sp: 'A', ar: 'عَفْوًا، أَيْنَ الْمَحَطَّةُ؟', plain: 'عفوا، أين المحطة؟', tr: 'ʿafwan, ayna l-maḥaṭṭa?', en: 'Excuse me, where is the station?', slotNote: 'Swap any landmark noun', itemIds: ['u4_1'], chunks: ['الْمَحَطَّةُ؟', 'أَيْنَ الْمَحَطَّةُ؟', 'عَفْوًا، أَيْنَ الْمَحَطَّةُ؟'] },
+          { id: 'u4_t2', sp: 'B', ar: 'مُسْتَقِيمًا ثُمَّ يَسَارًا.', plain: 'مستميما ثم يسارا.', tr: 'mustaqīman thumma yasāran.', en: 'Straight ahead, then left.', slotNote: 'Sequence connector ثم', itemIds: ['u4_4'], chunks: ['يَسَارًا.', 'ثُمَّ يَسَارًا.', 'مُسْتَقِيمًا ثُمَّ يَسَارًا.'] },
+          { id: 'u4_t3', sp: 'A', ar: 'هَلْ هِيَ بَعِيدَةٌ؟', plain: 'هل هي بعيدة؟', tr: 'hal hiya baʿīda?', en: 'Is it far?', slotNote: 'Feminine pronoun هي', itemIds: ['u4_3'], chunks: ['بَعِيدَةٌ؟', 'هِيَ بَعِيدَةٌ؟', 'هَلْ هِيَ بَعِيدَةٌ؟'] },
+          { id: 'u4_t4', sp: 'B', ar: 'لَا، اِذْهَبْ إِلَى الْيَمِينِ.', plain: 'لا، اذهب إلى اليمين.', tr: 'lā, idhhab ilā l-yamīn.', en: 'No, go to the right.', slotNote: 'Imperative verb اذهب', itemIds: ['u4_2'], chunks: ['الْيَمِينِ.', 'إِلَى الْيَمِينِ.', 'لَا، اِذْهَبْ إِلَى الْيَمِينِ.'] }
+        ]
+      },
+      5: {
+        title: 'Market Price Check',
+        context: 'Asking prices, counting items, reacting to cost, and paying.',
+        turns: [
+          { id: 'u5_t1', sp: 'A', ar: 'بِكَمْ هَذَا مِنْ فَضْلِكَ؟', plain: 'بكم هذا من فضلك؟', tr: 'bi-kam hādhā min faḍlika?', en: 'How much is this, please?', slotNote: 'Core price frame', itemIds: ['u5_1'], chunks: ['هَذَا؟', 'بِكَمْ هَذَا مِنْ فَضْلِكَ؟'] },
+          { id: 'u5_t2', sp: 'B', ar: 'وَاحِد، اِثْنَان، ثَلَاثَة.', plain: 'واحد، اثنان، ثلاثة.', tr: 'wāḥid, ithnān, thalātha.', en: 'One, two, three.', slotNote: 'Cardinal numbers 1-3', itemIds: ['u5_3'], chunks: ['ثَلَاثَة.', 'اِثْنَان، ثَلَاثَة.', 'وَاحِد، اِثْنَان، ثَلَاثَة.'] },
+          { id: 'u5_t3', sp: 'A', ar: 'هَذَا غَالٍ قَلِيلًا.', plain: 'هذا غال قليلا.', tr: 'hādhā ghālin qalīlan.', en: 'This is a little expensive.', slotNote: 'Softener قليلا', itemIds: ['u5_2'], chunks: ['قَلِيلًا.', 'غَالٍ قَلِيلًا.', 'هَذَا غَالٍ قَلِيلًا.'] },
+          { id: 'u5_t4', sp: 'A', ar: 'هَلْ يُمْكِنُ الدَّفْعُ بِالْبِطَاقَةِ؟', plain: 'هل يمكن الدفع بالبطاقة؟', tr: 'hal yumkinu d-dafʿu bi-l-biṭāqa?', en: 'Can I pay by card?', slotNote: 'Payment method query', itemIds: ['u5_4'], chunks: ['بِالْبِطَاقَةِ؟', 'الدَّفْعُ بِالْبِطَاقَةِ؟', 'هَلْ يُمْكِنُ الدَّفْعُ بِالْبِطَاقَةِ؟'] }
+        ]
+      },
+      6: {
+        title: 'Schedules & Study Habits',
+        context: 'Checking the clock, sharing study routines, and negotiating time.',
+        turns: [
+          { id: 'u6_t1', sp: 'A', ar: 'كَمِ السَّاعَةُ الآنَ؟', plain: 'كم الساعة الآن؟', tr: 'kami s-sāʿatu l-ān?', en: 'What time is it now?', slotNote: 'Time inquiry', itemIds: ['u6_1'], chunks: ['الآنَ؟', 'السَّاعَةُ الآنَ؟', 'كَمِ السَّاعَةُ الآنَ؟'] },
+          { id: 'u6_t2', sp: 'B', ar: 'أَسْتَيْقِظُ فِي السَّابِعَةِ.', plain: 'أستيقظ في السابعة.', tr: 'astayqiẓu fī s-sābiʿa.', en: 'I wake up at seven.', slotNote: 'Swap hour in في + ordinal', itemIds: ['u6_4'], chunks: ['السَّابِعَةِ.', 'فِي السَّابِعَةِ.', 'أَسْتَيْقِظُ فِي السَّابِعَةِ.'] },
+          { id: 'u6_t3', sp: 'A', ar: 'أَدْرُسُ الْعَرَبِيَّةَ كُلَّ يَوْمٍ.', plain: 'أدرس العربية كل يوم.', tr: 'adrusu l-ʿarabiyyata kulla yawm.', en: 'I study Arabic every day.', slotNote: 'Habitual present verb', itemIds: ['u6_2'], chunks: ['كُلَّ يَوْمٍ.', 'الْعَرَبِيَّةَ كُلَّ يَوْمٍ.', 'أَدْرُسُ الْعَرَبِيَّةَ كُلَّ يَوْمٍ.'] },
+          { id: 'u6_t4', sp: 'B', ar: 'لَيْسَ عِنْدِي وَقْتٌ الْيَوْمَ.', plain: 'ليس عندي وقت اليوم.', tr: 'laysa ʿindī waqtun al-yawm.', en: "I don't have time today.", slotNote: 'Nominal negation ليس', itemIds: ['u6_3'], chunks: ['الْيَوْمَ.', 'وَقْتٌ الْيَوْمَ.', 'لَيْسَ عِنْدِي وَقْتٌ الْيَوْمَ.'] }
+        ]
+      }
+    };
+
+    function getUnitConversation(unit) {
+      if (UNIT_CONVERSATIONS[unit.id]) return UNIT_CONVERSATIONS[unit.id];
+      const turns = unit.items.map((it, idx) => {
+        const sp = idx % 2 === 0 ? 'A' : 'B';
+        const words = it.ar.split(' ');
+        const tail = words.slice(-1).join(' ');
+        const mid = words.length > 2 ? words.slice(-2).join(' ') : it.ar;
+        const chunks = Array.from(new Set([tail, mid, it.ar].filter(Boolean)));
+        return {
+          id: `${unit.id}_t${idx + 1}`,
+          sp,
+          ar: it.ar,
+          plain: it.plain,
+          tr: it.tr,
+          en: it.en,
+          slotNote: `Frame: ${unit.frame ? unit.frame.en : it.lit}`,
+          itemIds: [it.id],
+          chunks
+        };
+      });
+      return {
+        title: `${unit.title} — Full Exchange`,
+        context: unit.subtitle,
+        turns
+      };
+    }
+
+    const ROOTS_DATA = [
+      {
+        root: 'ك - ت - ب', meaning: 'Writing / Recording',
+        words: [
+          { ar: 'كَتَبَ', tr: 'kataba', en: 'he wrote' },
+          { ar: 'كِتَاب', tr: 'kitāb', en: 'book' },
+          { ar: 'كَاتِب', tr: 'kātib', en: 'writer' },
+          { ar: 'مَكْتَب', tr: 'maktab', en: 'office / desk' },
+          { ar: 'مَكْتَبَة', tr: 'maktaba', en: 'library' }
+        ]
+      },
+      {
+        root: 'ع - ل - م', meaning: 'Knowing / Science',
+        words: [
+          { ar: 'عَلِمَ', tr: 'ʿalima', en: 'he knew' },
+          { ar: 'عِلْم', tr: 'ʿilm', en: 'knowledge' },
+          { ar: 'مُعَلِّم', tr: 'muʿallim', en: 'teacher' },
+          { ar: 'تَعَلَّمَ', tr: 'taʿallama', en: 'he learned' }
+        ]
+      },
+      {
+        root: 'س - ف - ر', meaning: 'Traveling / Journey',
+        words: [
+          { ar: 'سَافَرَ', tr: 'sāfara', en: 'he traveled' },
+          { ar: 'سَفَر', tr: 'safar', en: 'journey' },
+          { ar: 'مُسَافِر', tr: 'musāfir', en: 'traveler' },
+          { ar: 'سَفِير', tr: 'safīr', en: 'ambassador' }
+        ]
+      },
+      {
+        root: 'ش - ر - ب', meaning: 'Drinking',
+        words: [
+          { ar: 'شَرِبَ', tr: 'shariba', en: 'he drank' },
+          { ar: 'شَرَاب', tr: 'sharāb', en: 'beverage' },
+          { ar: 'مَشْرُوب', tr: 'mashrūb', en: 'drink' }
+        ]
+      }
+    ];
+
+    const ALPHABET_DATA = [
+      { name: 'Alif', sound: 'ā / a', iso: 'ا', ini: 'ا', med: 'ـا', fin: 'ـا', speak: 'أَلِف' },
+      { name: 'Bāʾ', sound: 'b', iso: 'ب', ini: 'بـ', med: 'ـبـ', fin: 'ـب', speak: 'بَاء' },
+      { name: 'Tāʾ', sound: 't', iso: 'ت', ini: 'تـ', med: 'ـتـ', fin: 'ـت', speak: 'تَاء' },
+      { name: 'Thāʾ', sound: 'th', iso: 'ث', ini: 'ثـ', med: 'ـثـ', fin: 'ـث', speak: 'ثَاء' },
+      { name: 'Jīm', sound: 'j', iso: 'ج', ini: 'جـ', med: 'ـجـ', fin: 'ـج', speak: 'جِيم' },
+      { name: 'Ḥāʾ', sound: 'ḥ (deep h)', iso: 'ح', ini: 'حـ', med: 'ـحـ', fin: 'ـح', speak: 'حَاء' },
+      { name: 'Khāʾ', sound: 'kh', iso: 'خ', ini: 'خـ', med: 'ـخـ', fin: 'ـخ', speak: 'خَاء' },
+      { name: 'Dāl', sound: 'd', iso: 'د', ini: 'د', med: 'ـد', fin: 'ـد', speak: 'دَال' },
+      { name: 'Rāʾ', sound: 'r', iso: 'ر', ini: 'ر', med: 'ـر', fin: 'ـر', speak: 'رَاء' },
+      { name: 'Sīn', sound: 's', iso: 'س', ini: 'سـ', med: 'ـسـ', fin: 'ـس', speak: 'سِين' },
+      { name: 'Shīn', sound: 'sh', iso: 'ش', ini: 'شـ', med: 'ـشـ', fin: 'ـش', speak: 'شِين' },
+      { name: 'ʿAyn', sound: 'ʿ (deep)', iso: 'ع', ini: 'عـ', med: 'ـعـ', fin: 'ـع', speak: 'عَيْن' },
+      { name: 'Fāʾ', sound: 'f', iso: 'ف', ini: 'فـ', med: 'ـفـ', fin: 'ـف', speak: 'فَاء' },
+      { name: 'Qāf', sound: 'q', iso: 'ق', ini: 'قـ', med: 'ـقـ', fin: 'ـق', speak: 'قَاف' },
+      { name: 'Kāf', sound: 'k', iso: 'ك', ini: 'كـ', med: 'ـكـ', fin: 'ـك', speak: 'كَاف' },
+      { name: 'Lām', sound: 'l', iso: 'ل', ini: 'لـ', med: 'ـلـ', fin: 'ـل', speak: 'لَام' },
+      { name: 'Mīm', sound: 'm', iso: 'م', ini: 'مـ', med: 'ـمـ', fin: 'ـم', speak: 'مِيم' },
+      { name: 'Nūn', sound: 'n', iso: 'ن', ini: 'نـ', med: 'ـنـ', fin: 'ـن', speak: 'نُون' }
+    ];
+
+    const TASHKEEL_GUIDE = [
+      { mark: 'بَ', name: 'Fatḥa', sound: 'short "a"' },
+      { mark: 'بِ', name: 'Kasra', sound: 'short "i"' },
+      { mark: 'بُ', name: 'Ḍamma', sound: 'short "u"' },
+      { mark: 'بْ', name: 'Sukūn', sound: 'no vowel' },
+      { mark: 'بّ', name: 'Shadda', sound: 'double consonant' }
+    ];
+
+    /*************************************************************************
+     * 2. STATE & PERSISTENCE (localStorage)
+     *************************************************************************/
+    const STORAGE_KEY = 'safar_arabic_studio_v2';
+
+    const defaultState = {
+      xp: 0,
+      streak: 1,
+      lastVisitDate: new Date().toDateString(),
+      completedItems: {},
+      srs: {},
+      prefs: {
+        showTashkeel: true,
+        showTranslit: true,
+        speechRate: 1.0,
+        autoPlay: false,
+        audioEngine: 'auto',    // 'auto' | 'cloud' | 'browser'
+        selectedVoiceURI: ''
+      }
+    };
+
+    let state = loadState();
+    let activeTab = 'units';
+    let unitsSubView = 'list';   // 'list' | 'phrasebook' | 'lesson'
+    let selectedUnitId = 1;
+    let convoPracticeOnly = false; // Unit-scoped full-conversation recall toggle
+    let synthesisTurnIdx = 0;
+    let synthesisChunkIdx = 0;
+    let synthesisFullExchange = false;
+    let synthesisCountdown = 0;
+    let synthesisTimerId = null;
+    let convoPlayIdx = -1;
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        const parsed = raw ? JSON.parse(raw) : {};
+        const today = new Date().toDateString();
+        const merged = {
+          ...structuredClone(defaultState),
+          ...parsed,
+          prefs: { ...defaultState.prefs, ...(parsed.prefs || {}) }
+        };
+        if (merged.lastVisitDate !== today) {
+          const yesterday = new Date(Date.now() - 86400000).toDateString();
+          merged.streak = (merged.lastVisitDate === yesterday) ? (merged.streak + 1) : 1;
+          merged.lastVisitDate = today;
+        }
+        return merged;
+      } catch (e) {
+        return structuredClone(defaultState);
+      }
+    }
+
+    function saveState() {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch (e) {}
+      updateHeaderStats();
+    }
+
+    function addXP(amount) {
+      state.xp += amount;
+      saveState();
+    }
+
+    function togglePreference(key) {
+      state.prefs[key] = !state.prefs[key];
+      saveState();
+      renderActiveTab();
+      showToast(key === 'showTashkeel'
+        ? (state.prefs.showTashkeel ? 'Tashkeel vowel marks shown' : 'Tashkeel vowel marks hidden')
+        : (state.prefs.showTranslit ? 'Transliteration shown' : 'Transliteration hidden'));
+    }
+
+    function getArabicText(item) {
+      return state.prefs.showTashkeel ? item.ar : item.plain;
+    }
+
+    function updateHeaderStats() {
+      document.getElementById('stat-streak').textContent = state.streak;
+      document.getElementById('stat-xp').textContent = state.xp;
+
+      const tashBtn = document.getElementById('toggle-tashkeel');
+      const trBtn = document.getElementById('toggle-translit');
+
+      tashBtn.className = `px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all active:scale-95 ${
+        state.prefs.showTashkeel ? 'bg-forest text-cream border-forest shadow-sm' : 'bg-cream-card text-ink-muted border-sand-light hover:border-sand'
+      }`;
+      trBtn.className = `px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border transition-all active:scale-95 ${
+        state.prefs.showTranslit ? 'bg-forest text-cream border-forest shadow-sm' : 'bg-cream-card text-ink-muted border-sand-light hover:border-sand'
+      }`;
+
+      const dueCount = getDueItems().length;
+      const badge = document.getElementById('nav-due-badge');
+      if (dueCount > 0) {
+        badge.textContent = dueCount > 99 ? '99+' : dueCount;
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    }
+
+    function showToast(msg) {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      el.className = 'px-4 py-2 rounded-full bg-forest-dark text-cream text-xs font-medium shadow-lg opacity-0 translate-y-1 transition-all duration-200';
+      el.textContent = msg;
+      container.appendChild(el);
+      requestAnimationFrame(() => el.classList.remove('opacity-0', 'translate-y-1'));
+      setTimeout(() => {
+        el.classList.add('opacity-0', '-translate-y-1');
+        setTimeout(() => el.remove(), 220);
+      }, 2000);
+    }
+
+    /*************************************************************************
+     * 3. MULTI-ENGINE RELIABLE ARABIC AUDIO SYSTEM
+     *    (iOS AudioContext Unlock + Web Speech + Cloud TTS Fallback)
+     *************************************************************************/
+    let audioCtx = null;
+    const sharedAudioEl = new Audio();
+    sharedAudioEl.preload = 'none';
+    let audioUnlocked = false;
+    let availableVoices = [];
+
+    function unlockAudio() {
+      if (audioUnlocked) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        gain.gain.value = 0.0001;
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(0);
+        osc.stop(audioCtx.currentTime + 0.02);
+        audioUnlocked = true;
+      } catch (e) {}
+    }
+
+    document.addEventListener('pointerdown', unlockAudio, { once: true, passive: true });
+    document.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
+
+    function refreshVoices() {
+      try {
+        if ('speechSynthesis' in window) {
+          availableVoices = window.speechSynthesis.getVoices() || [];
+        }
+      } catch (e) { availableVoices = []; }
+      return availableVoices;
+    }
+
+    function getArabicVoices() {
+      const voices = availableVoices.length ? availableVoices : refreshVoices();
+      return voices.filter(v => (v.lang || '').toLowerCase().startsWith('ar'));
+    }
+
+    function pickBestArabicVoice() {
+      const arVoices = getArabicVoices();
+      if (!arVoices.length) return null;
+      if (state.prefs.selectedVoiceURI) {
+        const match = arVoices.find(v => v.voiceURI === state.prefs.selectedVoiceURI);
+        if (match) return match;
+      }
+      return arVoices.find(v => v.lang.toLowerCase().startsWith('ar-sa'))
+        || arVoices.find(v => v.lang.toLowerCase().startsWith('ar-eg'))
+        || arVoices[0];
+    }
+
+    function playChime(freq = 520, duration = 0.12) {
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        if (audioCtx.state === 'suspended') audioCtx.resume();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+        gain.gain.setValueAtTime(0.055, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.0001, audioCtx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function stopSpeech() {
+      try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
+      try {
+        sharedAudioEl.pause();
+        sharedAudioEl.currentTime = 0;
+      } catch (e) {}
+    }
+
+    function playCloudArabicTTS(text, rate = 1.0) {
+      return new Promise((resolve) => {
+        let settled = false;
+        const finish = (ok) => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(safetyTimer);
+            resolve(ok);
+          }
+        };
+        const safetyTimer = setTimeout(() => finish(false), Math.max(4000, text.length * 220));
+        try {
+          const clean = (text || '').trim();
+          const url = 'https://translate.google.com/translate_tts?ie=UTF-8&tl=ar&client=tw-ob&q=' + encodeURIComponent(clean);
+          sharedAudioEl.onended = () => finish(true);
+          sharedAudioEl.onerror = () => finish(false);
+          sharedAudioEl.src = url;
+          sharedAudioEl.playbackRate = Math.max(0.5, Math.min(1.5, rate));
+          const p = sharedAudioEl.play();
+          if (p && typeof p.then === 'function') p.catch(() => finish(false));
+        } catch (e) { finish(false); }
+      });
+    }
+
+    function playBrowserArabicTTS(text, rate = 1.0) {
+      return new Promise((resolve) => {
+        if (!('speechSynthesis' in window)) return resolve(false);
+        const voice = pickBestArabicVoice();
+        if (!voice) return resolve(false);
+
+        let started = false;
+        let settled = false;
+        const finish = (ok) => {
+          if (!settled) {
+            settled = true;
+            clearTimeout(startTimer);
+            clearTimeout(maxTimer);
+            resolve(ok);
+          }
+        };
+        const startTimer = setTimeout(() => { if (!started) finish(false); }, 600);
+        const maxTimer = setTimeout(() => finish(true), Math.max(3000, text.length * 180 / Math.max(0.5, rate)));
+
+        try {
+          const utter = new SpeechSynthesisUtterance(text);
+          utter.voice = voice;
+          utter.lang = voice.lang || 'ar-SA';
+          utter.rate = rate;
+          utter.onstart = () => { started = true; clearTimeout(startTimer); };
+          utter.onend = () => finish(true);
+          utter.onerror = () => finish(false);
+          window.speechSynthesis.speak(utter);
+        } catch (e) { finish(false); }
+      });
+    }
+
+    async function playArabic(text, rate = state.prefs.speechRate) {
+      unlockAudio();
+      stopSpeech();
+      const mode = state.prefs.audioEngine || 'auto';
+      if (mode === 'cloud') {
+        const ok = await playCloudArabicTTS(text, rate);
+        if (!ok) playChime(587, 0.14);
+        return ok;
+      }
+      if (mode === 'browser') {
+        const ok = await playBrowserArabicTTS(text, rate);
+        if (!ok) playChime(587, 0.14);
+        return ok;
+      }
+      const browserOk = await playBrowserArabicTTS(text, rate);
+      if (browserOk) return true;
+      const cloudOk = await playCloudArabicTTS(text, rate);
+      if (!cloudOk) playChime(587, 0.14);
+      return cloudOk;
+    }
+
+    function playEnglish(text, rate = 1.0) {
+      unlockAudio();
+      stopSpeech();
+      return new Promise((resolve) => {
+        if (!('speechSynthesis' in window)) {
+          playChime(440, 0.08);
+          return setTimeout(() => resolve(false), 450);
+        }
+        let settled = false;
+        const finish = (ok) => {
+          if (!settled) { settled = true; clearTimeout(safetyTimer); resolve(ok); }
+        };
+        const safetyTimer = setTimeout(() => finish(false), 2200);
+        try {
+          const voices = availableVoices.length ? availableVoices : refreshVoices();
+          const enVoice = voices.find(v => (v.lang || '').toLowerCase().startsWith('en-us'))
+            || voices.find(v => (v.lang || '').toLowerCase().startsWith('en'));
+          const utter = new SpeechSynthesisUtterance(text);
+          if (enVoice) utter.voice = enVoice;
+          utter.lang = enVoice ? enVoice.lang : 'en-US';
+          utter.rate = rate;
+          utter.onend = () => finish(true);
+          utter.onerror = () => finish(false);
+          window.speechSynthesis.speak(utter);
+        } catch (e) { finish(false); }
+      });
+    }
+
+    function speakText(text, langPref = 'ar', rate = state.prefs.speechRate, onEnd = null) {
+      const p = (langPref === 'ar') ? playArabic(text, rate) : playEnglish(text, rate);
+      p.then(() => { if (onEnd) onEnd(); });
+    }
+
+    // Audio Diagnostics Modal Controls
+    function openAudioModal() {
+      unlockAudio();
+      document.getElementById('audio-modal').classList.remove('hidden');
+      renderAudioDiagnostics();
+    }
+
+    function closeAudioModal() {
+      document.getElementById('audio-modal').classList.add('hidden');
+    }
+
+    function setAudioEngine(mode) {
+      state.prefs.audioEngine = mode;
+      saveState();
+      renderAudioDiagnostics();
+      showToast(`Audio engine: ${mode === 'auto' ? 'Auto' : mode === 'cloud' ? 'Web Audio Stream' : 'Browser Voice'}`);
+    }
+
+    function setSelectedArabicVoice(uri) {
+      state.prefs.selectedVoiceURI = uri;
+      saveState();
+      renderAudioDiagnostics();
+    }
+
+    function renderAudioDiagnostics() {
+      const arVoices = getArabicVoices();
+      const badge = document.getElementById('audio-diag-badge');
+      const desc = document.getElementById('audio-diag-desc');
+      const select = document.getElementById('audio-voice-select');
+
+      if (arVoices.length > 0) {
+        badge.textContent = `${arVoices.length} Native Voice${arVoices.length > 1 ? 's' : ''}`;
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-forest text-cream';
+        desc.textContent = state.prefs.audioEngine === 'cloud'
+          ? 'Using Cloud Audio Stream (reliable across iOS Safari & preview iframes).'
+          : `Detected browser Arabic voice: ${arVoices[0].name} (${arVoices[0].lang}).`;
+      } else {
+        badge.textContent = 'Cloud Fallback';
+        badge.className = 'px-2 py-0.5 rounded-full text-[10px] font-bold bg-sand-dark text-cream';
+        desc.textContent = 'No native Arabic voice installed on this browser. Safar Arabic automatically streams real Arabic audio via Cloud TTS.';
+      }
+
+      if (select) {
+        select.innerHTML = `<option value="">Auto-detect best Arabic voice</option>` +
+          arVoices.map(v => `<option value="${v.voiceURI}" ${v.voiceURI === state.prefs.selectedVoiceURI ? 'selected' : ''}>${v.name} (${v.lang})</option>`).join('');
+      }
+
+      document.querySelectorAll('.engine-btn').forEach(btn => {
+        const active = btn.dataset.engine === (state.prefs.audioEngine || 'auto');
+        btn.className = `engine-btn text-left px-3 py-2.5 rounded-xl border text-xs font-semibold transition-all ${
+          active ? 'bg-forest-soft border-forest text-forest' : 'bg-cream border-sand-light text-ink-muted hover:border-sand'
+        }`;
+      });
+    }
+
+    async function runAudioTest() {
+      const statusEl = document.getElementById('audio-test-status');
+      statusEl.classList.remove('hidden');
+      statusEl.className = 'text-center text-xs font-semibold py-2 px-3 rounded-xl bg-cream-warm text-forest';
+      statusEl.textContent = 'Playing "مَرْحَبًا" (Marhaban)...';
+
+      const ok = await playArabic('مَرْحَبًا', 0.9);
+      if (ok) {
+        statusEl.className = 'text-center text-xs font-semibold py-2 px-3 rounded-xl bg-forest-soft text-forest';
+        statusEl.textContent = '✓ Audio played! If silent, check your device volume or mute switch.';
+      } else {
+        statusEl.className = 'text-center text-xs font-semibold py-2 px-3 rounded-xl bg-red-50 text-red-700';
+        statusEl.textContent = 'Playback was blocked or offline. Try switching to "Web Audio Stream".';
+      }
+    }
+
+    if ('speechSynthesis' in window) {
+      refreshVoices();
+      window.speechSynthesis.onvoiceschanged = () => {
+        refreshVoices();
+        if (!document.getElementById('audio-modal').classList.contains('hidden')) renderAudioDiagnostics();
+      };
+    }
+
+    /*************************************************************************
+     * 4. NAVIGATION
+     *************************************************************************/
+    function switchTab(tab) {
+      if (activeTab === 'units' && unitsSubView === 'lesson' && tab !== 'units') {
+        stopLessonPlayback();
+      }
+      activeTab = tab;
+
+      document.querySelectorAll('main > section').forEach(sec => sec.classList.add('hidden'));
+      document.getElementById(`view-${tab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.nav-btn').forEach(btn => {
+        const isActive = btn.dataset.tab === tab;
+        btn.className = `nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl transition-all active:scale-95 relative ${
+          isActive ? 'text-forest bg-forest-soft' : 'text-ink-subtle hover:text-forest'
+        }`;
+      });
+
+      renderActiveTab();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function renderActiveTab() {
+      updateHeaderStats();
+      if (activeTab === 'units') renderUnitsView();
+      if (activeTab === 'study') renderStudyView();
+      if (activeTab === 'reference') renderReferenceView();
+    }
+
+    function openUnitPreview(unitId) {
+      stopLessonPlayback();
+      selectedUnitId = unitId;
+      unitsSubView = 'phrasebook';
+      renderUnitsView();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function closeUnitPreview() {
+      stopLessonPlayback();
+      unitsSubView = 'list';
+      renderUnitsView();
+    }
+
+    function startGuidedLesson(unitId, recallOnly = false, startAtSynthesis = false) {
+      selectedUnitId = unitId;
+      convoPracticeOnly = Boolean(recallOnly);
+      lessonMode = recallOnly ? 'recall_only' : 'guided';
+      initLessonQueue(unitId);
+      synthesisTurnIdx = 0;
+      synthesisChunkIdx = 0;
+      synthesisFullExchange = false;
+      clearSynthesisTimer();
+      if (startAtSynthesis) {
+        lessonPhase = 'synthesis';
+      }
+      unitsSubView = 'lesson';
+      renderUnitsView();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      if (startAtSynthesis) {
+        playSynthesisStep();
+      }
+    }
+
+    function launchUnitStudy(unitId, mode = 'flashcards') {
+      stopLessonPlayback();
+      studyFilter = String(unitId);
+      studyMode = mode;
+      currentCardIdx = 0;
+      isCardFlipped = false;
+      if (mode === 'quiz') initQuiz();
+      if (mode === 'builder') initBuilder();
+      switchTab('study');
+    }
+
+    /*************************************************************************
+     * 5. TAB 1: UNITS LIST, PRE-UNIT PHRASEBOOK & 4-PHASE LESSON PLAYER
+     *************************************************************************/
+    let lessonMode = 'guided'; // 'guided' | 'recall_only'
+    let lessonQueue = [];
+    let lessonIdx = 0;
+    let lessonPhase = 'teach'; // 'teach' | 'repeat' | 'dialogue' | 'recall_idle' | 'recall_reveal' | 'synthesis'
+    let activeSpeaker = null;  // null | 'narrator' | 'tutor'
+    let lessonRunToken = 0;
+
+    function clearSynthesisTimer() {
+      if (synthesisTimerId) {
+        clearInterval(synthesisTimerId);
+        synthesisTimerId = null;
+      }
+      synthesisCountdown = 0;
+    }
+
+    function stopLessonPlayback() {
+      lessonRunToken++;
+      clearSynthesisTimer();
+      convoPlayIdx = -1;
+      stopSpeech();
+      activeSpeaker = null;
+    }
+
+    function initLessonQueue(unitId) {
+      const unit = UNITS.find(u => u.id === unitId) || UNITS[0];
+      lessonQueue = unit.items.map(item => ({
+        item,
+        type: lessonMode === 'recall_only' ? 'recall' : 'teach',
+        requeued: false
+      }));
+      lessonIdx = 0;
+      lessonPhase = lessonMode === 'recall_only' ? 'recall_idle' : 'teach';
+      stopLessonPlayback();
+    }
+
+    function toggleLessonMode() {
+      convoPracticeOnly = !convoPracticeOnly;
+      lessonMode = convoPracticeOnly ? 'recall_only' : 'guided';
+      initLessonQueue(selectedUnitId);
+      showToast(convoPracticeOnly ? 'Conversation Recall Mode ON' : 'Teach-First Guided Mode');
+      renderUnitsView();
+    }
+
+    function goToPhase5Synthesis(turnIdx = 0, chunkIdx = 0, fullExchange = false) {
+      stopLessonPlayback();
+      synthesisTurnIdx = turnIdx;
+      synthesisChunkIdx = chunkIdx;
+      synthesisFullExchange = fullExchange;
+      lessonPhase = 'synthesis';
+      renderUnitsView();
+      playSynthesisStep();
+    }
+
+    function playSynthesisStep() {
+      const unit = UNITS.find(u => u.id === selectedUnitId) || UNITS[0];
+      const convo = getUnitConversation(unit);
+      const token = lessonRunToken;
+      clearSynthesisTimer();
+
+      if (synthesisFullExchange) {
+        activeSpeaker = 'tutor';
+        renderUnitsView();
+        const playTurnSeq = (i) => {
+          if (token !== lessonRunToken || i >= convo.turns.length) {
+            activeSpeaker = null;
+            renderUnitsView();
+            return;
+          }
+          convoPlayIdx = i;
+          renderUnitsView();
+          speakText(convo.turns[i].ar, 'ar', state.prefs.speechRate, () => {
+            if (token !== lessonRunToken) return;
+            setTimeout(() => playTurnSeq(i + 1), 650);
+          });
+        };
+        playTurnSeq(0);
+        return;
+      }
+
+      const turn = convo.turns[synthesisTurnIdx] || convo.turns[0];
+      const chunks = turn.chunks || [turn.ar];
+      const chunk = chunks[synthesisChunkIdx] || turn.ar;
+      const isFinalLine = synthesisChunkIdx === chunks.length - 1;
+
+      activeSpeaker = 'narrator';
+      renderUnitsView();
+      const cue = isFinalLine
+        ? `Pull it together for Speaker ${turn.sp}.`
+        : `Backward buildup, chunk ${synthesisChunkIdx + 1} of ${chunks.length}.`;
+
+      speakText(cue, 'en', 1.0, () => {
+        if (token !== lessonRunToken) return;
+        activeSpeaker = 'tutor';
+        renderUnitsView();
+        speakText(chunk, 'ar', isFinalLine ? state.prefs.speechRate : 0.82, () => {
+          if (token !== lessonRunToken) return;
+          activeSpeaker = null;
+          synthesisCountdown = 4;
+          renderUnitsView();
+          synthesisTimerId = setInterval(() => {
+            if (token !== lessonRunToken) {
+              clearSynthesisTimer();
+              return;
+            }
+            synthesisCountdown--;
+            renderUnitsView();
+            if (synthesisCountdown <= 0) {
+              clearSynthesisTimer();
+              if (state.prefs.autoPlay) {
+                advanceSynthesisStep(true);
+              }
+            }
+          }, 1000);
+        });
+      });
+    }
+
+    function advanceSynthesisStep(fromAuto = false) {
+      const unit = UNITS.find(u => u.id === selectedUnitId) || UNITS[0];
+      const convo = getUnitConversation(unit);
+      stopLessonPlayback();
+
+      if (synthesisFullExchange) {
+        addXP(25);
+        showToast('Full Conversation Synthesized! +25 XP');
+        openUnitPreview(unit.id);
+        return;
+      }
+
+      const turn = convo.turns[synthesisTurnIdx] || convo.turns[0];
+      const chunks = turn.chunks || [turn.ar];
+      if (synthesisChunkIdx + 1 < chunks.length) {
+        synthesisChunkIdx++;
+        renderUnitsView();
+        playSynthesisStep();
+      } else if (synthesisTurnIdx + 1 < convo.turns.length) {
+        synthesisTurnIdx++;
+        synthesisChunkIdx = 0;
+        renderUnitsView();
+        playSynthesisStep();
+      } else {
+        synthesisFullExchange = true;
+        renderUnitsView();
+        if (!fromAuto) playSynthesisStep();
+        else playSynthesisStep();
+      }
+    }
+
+    function playConversationTurnByTurn(unitId) {
+      const unit = UNITS.find(u => u.id === unitId) || UNITS[0];
+      const convo = getUnitConversation(unit);
+      stopLessonPlayback();
+      const token = lessonRunToken;
+      activeSpeaker = 'tutor';
+
+      const step = (idx) => {
+        if (token !== lessonRunToken || idx >= convo.turns.length) {
+          convoPlayIdx = -1;
+          activeSpeaker = null;
+          renderUnitsView();
+          return;
+        }
+        convoPlayIdx = idx;
+        renderUnitsView();
+        speakText(convo.turns[idx].ar, 'ar', state.prefs.speechRate, () => {
+          if (token !== lessonRunToken) return;
+          setTimeout(() => step(idx + 1), 650);
+        });
+      };
+      step(0);
+    }
+
+    function playPhase1Teach() {
+      const step = lessonQueue[lessonIdx];
+      if (!step) return;
+      const item = step.item;
+      stopLessonPlayback();
+      const token = lessonRunToken;
+      lessonPhase = 'teach';
+      activeSpeaker = 'narrator';
+      renderUnitsView();
+
+      speakText(`Here is how to say: ${item.en}. Listen slowly first.`, 'en', 1.0, () => {
+        if (token !== lessonRunToken) return;
+        activeSpeaker = 'tutor';
+        renderUnitsView();
+        speakText(item.ar, 'ar', 0.7, () => {
+          if (token !== lessonRunToken) return;
+          setTimeout(() => {
+            if (token !== lessonRunToken) return;
+            speakText(item.ar, 'ar', 1.0, () => {
+              if (token !== lessonRunToken) return;
+              activeSpeaker = null;
+              renderUnitsView();
+              if (state.prefs.autoPlay) {
+                setTimeout(() => {
+                  if (token === lessonRunToken && state.prefs.autoPlay) playPhase2Repeat();
+                }, 900);
+              }
+            });
+          }, 450);
+        });
+      });
+    }
+
+    function playPhase2Repeat() {
+      const step = lessonQueue[lessonIdx];
+      if (!step) return;
+      stopLessonPlayback();
+      const token = lessonRunToken;
+      lessonPhase = 'repeat';
+      activeSpeaker = 'narrator';
+      renderUnitsView();
+
+      speakText('Say it out loud with me.', 'en', 1.0, () => {
+        if (token !== lessonRunToken) return;
+        activeSpeaker = 'tutor';
+        renderUnitsView();
+        speakText(step.item.ar, 'ar', state.prefs.speechRate, () => {
+          if (token !== lessonRunToken) return;
+          activeSpeaker = null;
+          renderUnitsView();
+          if (state.prefs.autoPlay) {
+            setTimeout(() => {
+              if (token === lessonRunToken && state.prefs.autoPlay) playPhase3Dialogue();
+            }, 2400);
+          }
+        });
+      });
+    }
+
+    function playPhase3Dialogue() {
+      const step = lessonQueue[lessonIdx];
+      if (!step) return;
+      const lines = step.item.dialogue || [];
+      stopLessonPlayback();
+      const token = lessonRunToken;
+      lessonPhase = 'dialogue';
+      activeSpeaker = 'tutor';
+      renderUnitsView();
+
+      const line1 = lines[0]?.ar || step.item.ar;
+      const line2 = lines[1]?.ar || '';
+      speakText(line1, 'ar', state.prefs.speechRate, () => {
+        if (token !== lessonRunToken) return;
+        if (!line2) {
+          activeSpeaker = null;
+          renderUnitsView();
+          return;
+        }
+        setTimeout(() => {
+          if (token !== lessonRunToken) return;
+          speakText(line2, 'ar', state.prefs.speechRate, () => {
+            if (token !== lessonRunToken) return;
+            activeSpeaker = null;
+            renderUnitsView();
+            if (state.prefs.autoPlay) {
+              setTimeout(() => {
+                if (token === lessonRunToken && state.prefs.autoPlay) goToPhase4Recall();
+              }, 1200);
+            }
+          });
+        }, 450);
+      });
+    }
+
+    function goToPhase4Recall() {
+      const step = lessonQueue[lessonIdx];
+      if (!step) return;
+      stopLessonPlayback();
+      lessonPhase = 'recall_idle';
+      activeSpeaker = 'narrator';
+      renderUnitsView();
+      speakText(`How do you say: ${step.item.en}?`, 'en', 1.0, () => {
+        activeSpeaker = null;
+        renderUnitsView();
+      });
+    }
+
+    function revealRecall() {
+      const step = lessonQueue[lessonIdx];
+      if (!step) return;
+      stopLessonPlayback();
+      lessonPhase = 'recall_reveal';
+      activeSpeaker = 'tutor';
+      playChime(659, 0.11);
+      renderUnitsView();
+      speakText(step.item.ar, 'ar', state.prefs.speechRate, () => {
+        activeSpeaker = null;
+        renderUnitsView();
+      });
+    }
+
+    function gradeRecall(rating) {
+      const step = lessonQueue[lessonIdx];
+      if (!step) return;
+      stopLessonPlayback();
+
+      // Graduated re-queuing for "Again" (1) or "Hard" (2)
+      if (rating <= 2 && !step.requeued) {
+        const reinsertAt = Math.min(lessonQueue.length, lessonIdx + 2);
+        lessonQueue.splice(reinsertAt, 0, { item: step.item, type: 'recall', requeued: true });
+        showToast('Re-queued for extra practice soon');
+      } else {
+        state.completedItems[step.item.id] = true;
+        addXP(rating === 4 ? 12 : rating === 3 ? 10 : 6);
+      }
+
+      if (lessonIdx + 1 < lessonQueue.length) {
+        lessonIdx++;
+        const next = lessonQueue[lessonIdx];
+        lessonPhase = next.type === 'recall' ? 'recall_idle' : 'teach';
+        renderUnitsView();
+        if (state.prefs.autoPlay) {
+          if (next.type === 'recall') goToPhase4Recall();
+          else playPhase1Teach();
+        }
+      } else {
+        addXP(20);
+        showToast('Unit Lesson Complete! +20 XP');
+        unitsSubView = 'phrasebook';
+        renderUnitsView();
+      }
+    }
+
+    function renderUnitsView() {
+      const container = document.getElementById('view-units');
+
+      // SUB-VIEW A: 4-PHASE GUIDED AUDIO LESSON PLAYER
+      if (unitsSubView === 'lesson') {
+        const unit = UNITS.find(u => u.id === selectedUnitId) || UNITS[0];
+        const step = lessonQueue[lessonIdx];
+        const item = step.item;
+        const pct = Math.round(((lessonIdx + 1) / lessonQueue.length) * 100);
+        const isP1 = lessonPhase === 'teach';
+        const isP2 = lessonPhase === 'repeat';
+        const isP3 = lessonPhase === 'dialogue';
+        const isP4 = lessonPhase === 'recall_idle' || lessonPhase === 'recall_reveal';
+        const isP5 = lessonPhase === 'synthesis';
+        const convo = getUnitConversation(unit);
+        const activeTurn = convo.turns[synthesisTurnIdx] || convo.turns[0];
+        const activeChunks = activeTurn.chunks || [activeTurn.ar];
+        const activeChunkText = activeChunks[synthesisChunkIdx] || activeTurn.ar;
+
+        container.innerHTML = `
+          <div class="space-y-4 view-enter">
+            <div class="flex items-center justify-between">
+              <button onclick="openUnitPreview(${unit.id})" class="text-xs font-semibold text-forest hover:underline">
+                ← Back to Unit ${unit.id} Guide
+              </button>
+              <span class="text-xs font-bold text-ink-muted">${isP5 ? `Synthesis ${synthesisTurnIdx + 1}/${convo.turns.length}` : `${lessonIdx + 1} / ${lessonQueue.length}`}</span>
+            </div>
+
+            <!-- Lesson Control Bar -->
+            <div class="bg-cream-card rounded-2xl border border-sand-light/80 p-3.5 shadow-sm space-y-3">
+              <div class="h-1.5 w-full bg-cream-warm rounded-full overflow-hidden">
+                <div class="h-full bg-forest transition-all duration-300" style="width:${isP5 ? Math.round(((synthesisTurnIdx + 1) / convo.turns.length) * 100) : pct}%"></div>
+              </div>
+
+              <!-- 5-Phase Steps -->
+              <div class="grid grid-cols-5 gap-1 text-[10px] font-bold text-center">
+                <div class="py-1.5 rounded-lg ${isP1 ? 'bg-forest text-cream' : 'bg-cream-warm text-ink-subtle'}">1. Teach</div>
+                <div class="py-1.5 rounded-lg ${isP2 ? 'bg-forest text-cream' : 'bg-cream-warm text-ink-subtle'}">2. Repeat</div>
+                <div class="py-1.5 rounded-lg ${isP3 ? 'bg-forest text-cream' : 'bg-cream-warm text-ink-subtle'}">3. Dialogue</div>
+                <div class="py-1.5 rounded-lg ${isP4 ? 'bg-sand-dark text-cream' : 'bg-cream-warm text-ink-subtle'}">4. Recall</div>
+                <button onclick="goToPhase5Synthesis(0, 0, false)" class="py-1.5 rounded-lg ${isP5 ? 'bg-forest-dark text-sand-light ring-1 ring-sand' : 'bg-forest-soft text-forest'}">5. Synthesis</button>
+              </div>
+
+              <!-- Speaker Indicator & Toggles -->
+              <div class="flex flex-wrap items-center justify-between gap-2 pt-0.5">
+                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-semibold ${
+                  activeSpeaker === 'tutor' ? 'bg-forest-soft text-forest' : activeSpeaker === 'narrator' ? 'bg-sand-light/70 text-sand-dark' : 'bg-cream-warm text-ink-muted'
+                }">
+                  <span class="w-2 h-2 rounded-full ${activeSpeaker ? 'animate-pulse' : ''} ${activeSpeaker === 'tutor' ? 'bg-forest' : activeSpeaker === 'narrator' ? 'bg-sand-dark' : 'bg-ink-subtle'}"></span>
+                  ${activeSpeaker === 'tutor' ? 'Arabic Tutor (AR)' : activeSpeaker === 'narrator' ? 'Narrator (EN)' : 'Ready'}
+                </span>
+
+                <div class="flex items-center gap-1.5">
+                  <button onclick="state.prefs.autoPlay=!state.prefs.autoPlay; saveState(); renderUnitsView();"
+                    class="px-2.5 py-1 rounded-lg text-[10px] font-bold border ${state.prefs.autoPlay ? 'bg-forest text-cream border-forest' : 'bg-cream text-ink-muted border-sand-light'}">
+                    Auto-Play ${state.prefs.autoPlay ? 'ON' : 'OFF'}
+                  </button>
+                  <button onclick="toggleLessonMode()"
+                    class="px-2.5 py-1 rounded-lg text-[10px] font-bold border ${convoPracticeOnly ? 'bg-sand-dark text-cream border-sand-dark' : 'border-sand-light bg-cream text-ink hover:border-forest'}">
+                    ${convoPracticeOnly ? 'Convo Recall: ON' : 'Convo Recall Mode'}
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <!-- MAIN STAGE CARD -->
+            <div class="bg-cream-card rounded-3xl border border-sand-light/80 p-5 sm:p-6 shadow-md text-center space-y-5 min-h-[360px] flex flex-col justify-between">
+              ${isP1 ? `
+                <div class="space-y-2">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-sand-dark">Phase 1 · Teach</span>
+                  <h2 class="text-xl font-bold text-ink">${item.en}</h2>
+                  <div class="arabic-text text-3xl sm:text-4xl font-bold text-forest pt-1">${getArabicText(item)}</div>
+                  ${state.prefs.showTranslit ? `<div class="text-sm font-semibold text-sand-dark">${item.tr}</div>` : ''}
+                  <p class="text-xs text-ink-muted">Literally: "${item.lit}" · Root: <span class="arabic-text font-semibold text-forest">${item.root}</span></p>
+                </div>
+
+                <!-- Interactive Word-by-Word Chips -->
+                <div class="space-y-2">
+                  <p class="text-[10px] uppercase tracking-wider text-ink-subtle font-bold">Tap any word to hear it</p>
+                  <div class="flex flex-wrap justify-center gap-2" dir="rtl">
+                    ${item.words.map(w => `
+                      <button onclick="speakText('${w.ar}', 'ar', 0.75)"
+                        class="px-3 py-2 rounded-xl bg-forest-soft border border-forest/15 hover:border-forest active:scale-95 transition-all text-center">
+                        <div class="arabic-text text-lg font-bold text-forest leading-snug">${state.prefs.showTashkeel ? w.ar : w.plain}</div>
+                        ${state.prefs.showTranslit ? `<div class="text-[10px] font-semibold text-sand-dark">${w.tr}</div>` : ''}
+                        <div class="text-[10px] text-ink-muted">${w.en}</div>
+                      </button>
+                    `).join('')}
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5 pt-1">
+                  <button onclick="playPhase1Teach()" class="py-3 rounded-xl bg-forest-soft text-forest font-bold text-xs active:scale-95">
+                    🔊 Hear Slowly (0.7× → 1×)
+                  </button>
+                  <button onclick="playPhase2Repeat()" class="py-3 rounded-xl bg-forest text-cream font-bold text-xs shadow-sm active:scale-95">
+                    Next: Repeat →
+                  </button>
+                </div>
+              ` : ''}
+
+              ${isP2 ? `
+                <div class="space-y-2">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-sand-dark">Phase 2 · Repeat</span>
+                  <h2 class="text-lg font-bold text-ink">Say it out loud with me</h2>
+                  <div class="arabic-text text-3xl sm:text-4xl font-bold text-forest">${getArabicText(item)}</div>
+                  ${state.prefs.showTranslit ? `<div class="text-sm font-semibold text-sand-dark">${item.tr}</div>` : ''}
+                </div>
+
+                <div class="flex flex-col items-center justify-center py-3">
+                  <div class="w-28 h-28 rounded-full bg-forest-soft border-4 border-forest/25 flex flex-col items-center justify-center breathe-ring">
+                    <span class="text-3xl">🗣️</span>
+                    <span class="text-[10px] font-bold text-forest uppercase mt-1">Speak Now</span>
+                  </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                  <button onclick="speakText('${item.ar}', 'ar', state.prefs.speechRate)" class="py-3 rounded-xl bg-forest-soft text-forest font-bold text-xs active:scale-95">
+                    ↻ Replay Arabic
+                  </button>
+                  <button onclick="playPhase3Dialogue()" class="py-3 rounded-xl bg-forest text-cream font-bold text-xs shadow-sm active:scale-95">
+                    Next: Dialogue →
+                  </button>
+                </div>
+              ` : ''}
+
+              ${isP3 ? `
+                <div class="space-y-1">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-sand-dark">Phase 3 · Mini-Dialogue</span>
+                  <h2 class="text-lg font-bold text-ink">Hear it in real context</h2>
+                </div>
+
+                <div class="space-y-3 text-left">
+                  ${item.dialogue.map((line, i) => `
+                    <button onclick="speakText('${line.ar}', 'ar', state.prefs.speechRate)"
+                      class="w-full p-3.5 rounded-2xl border ${i === 0 ? 'bg-forest-soft/75 border-forest/15' : 'bg-cream-warm/80 border-sand-light'} text-left space-y-1 active:scale-[0.99] transition-all">
+                      <div class="flex items-center justify-between">
+                        <span class="text-[10px] font-bold uppercase text-forest">Speaker ${line.sp}</span>
+                        <span class="text-xs">🔊</span>
+                      </div>
+                      <div class="arabic-text text-xl font-bold text-forest text-right">${line.ar}</div>
+                      <div class="text-xs text-ink-muted">${line.en}</div>
+                    </button>
+                  `).join('')}
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                  <button onclick="playPhase3Dialogue()" class="py-3 rounded-xl bg-forest-soft text-forest font-bold text-xs active:scale-95">
+                    🔊 Play Dialogue
+                  </button>
+                  <button onclick="goToPhase4Recall()" class="py-3 rounded-xl bg-forest text-cream font-bold text-xs shadow-sm active:scale-95">
+                    Next: Recall →
+                  </button>
+                </div>
+              ` : ''}
+
+              ${isP4 ? `
+                <div class="space-y-2">
+                  <span class="text-[11px] font-bold uppercase tracking-wider text-sand-dark">Phase 4 · Recall</span>
+                  <h2 class="text-xl font-bold text-ink">How do you say: "${item.en}"?</h2>
+                </div>
+
+                ${lessonPhase === 'recall_idle' ? `
+                  <div class="py-6 flex flex-col items-center gap-3">
+                    <button onclick="revealRecall()" class="px-8 py-4 rounded-2xl bg-forest text-cream text-sm font-bold shadow-md hover:bg-forest-light active:scale-95 transition-all">
+                      Reveal Answer & Hear
+                    </button>
+                    <button onclick="playPhase1Teach()" class="text-xs font-semibold text-ink-muted hover:text-forest underline">
+                      Need a hint? Re-learn phrase
+                    </button>
+                  </div>
+                ` : `
+                  <div class="space-y-2 view-enter">
+                    <div class="arabic-text text-3xl sm:text-4xl font-bold text-forest">${getArabicText(item)}</div>
+                    ${state.prefs.showTranslit ? `<div class="text-sm font-semibold text-sand-dark">${item.tr}</div>` : ''}
+                    <button onclick="speakText('${item.ar}', 'ar', state.prefs.speechRate)" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-forest-soft text-forest text-xs font-bold">
+                      🔊 Replay
+                    </button>
+                  </div>
+                  <div class="grid grid-cols-4 gap-2 pt-2">
+                    <button onclick="gradeRecall(1)" class="py-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold active:scale-95">Again</button>
+                    <button onclick="gradeRecall(2)" class="py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold active:scale-95">Hard</button>
+                    <button onclick="gradeRecall(3)" class="py-2.5 rounded-xl bg-forest-soft border border-forest/30 text-forest text-xs font-bold active:scale-95">Good</button>
+                    <button onclick="gradeRecall(4)" class="py-2.5 rounded-xl bg-forest text-cream text-xs font-bold shadow-sm active:scale-95">Easy</button>
+                  </div>
+                `}
+                <button onclick="goToPhase5Synthesis(0, 0, false)" class="w-full py-2.5 rounded-xl bg-forest-soft text-forest text-xs font-bold hover:bg-sand-light/60 active:scale-95">
+                  Synthesize Full Conversation (Phase 5) →
+                </button>
+              ` : ''}
+
+              ${isP5 ? `
+                <div class="space-y-2">
+                  <div class="flex items-center justify-center gap-2">
+                    <span class="text-[11px] font-bold uppercase tracking-wider text-sand-dark">Phase 5 · Backward-Buildup Synthesis</span>
+                  </div>
+                  <h2 class="text-lg font-bold text-ink">${convo.title}</h2>
+                  ${synthesisFullExchange ? `
+                    <p class="text-xs text-ink-muted">Full A/B exchange in context — tap any line to replay.</p>
+                    <div class="space-y-2 text-left pt-1">
+                      ${convo.turns.map((t, idx) => `
+                        <button onclick="speakText('${t.ar}', 'ar', state.prefs.speechRate)"
+                          class="w-full p-3 rounded-2xl border ${convoPlayIdx === idx ? 'bg-forest-soft border-forest' : 'bg-cream border-sand-light/80'} text-left space-y-0.5 transition-all">
+                          <div class="flex items-center justify-between text-[10px] font-bold text-forest">
+                            <span>Speaker ${t.sp} · Turn ${idx + 1}</span>
+                            <span>🔊</span>
+                          </div>
+                          <div class="arabic-text text-xl font-bold text-forest text-right">${state.prefs.showTashkeel ? t.ar : t.plain}</div>
+                          ${state.prefs.showTranslit ? `<div class="text-[11px] text-sand-dark font-semibold">${t.tr}</div>` : ''}
+                          <div class="text-xs text-ink-muted">${t.en}</div>
+                        </button>
+                      `).join('')}
+                    </div>
+                  ` : `
+                    <div class="p-3.5 rounded-2xl bg-cream-warm/80 border border-sand-light space-y-1.5">
+                      <div class="flex items-center justify-between text-[10px] font-bold text-ink-muted">
+                        <span>Speaker ${activeTurn.sp} · Turn ${synthesisTurnIdx + 1} of ${convo.turns.length}</span>
+                        <span>Chunk ${synthesisChunkIdx + 1} of ${activeChunks.length}</span>
+                      </div>
+                      <div class="arabic-text text-3xl sm:text-4xl font-bold text-forest">${activeChunkText}</div>
+                      <div class="text-xs text-ink-muted">Target line: <span class="font-semibold text-ink">${activeTurn.en}</span></div>
+                      ${state.prefs.showTranslit ? `<div class="text-[11px] text-sand-dark font-semibold">${activeTurn.tr}</div>` : ''}
+                      ${synthesisCountdown > 0 ? `<div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-forest-soft text-forest text-[11px] font-bold">🗣️ Repeat aloud · ${synthesisCountdown}s</div>` : ''}
+                    </div>
+                    <div class="flex items-center justify-center gap-1.5">
+                      ${convo.turns.map((t, i) => `
+                        <button onclick="goToPhase5Synthesis(${i}, 0, false)" class="px-2.5 py-1 rounded-full text-[10px] font-bold ${i === synthesisTurnIdx ? 'bg-forest text-cream' : 'bg-cream-warm text-ink-muted'}">
+                          ${t.sp}${i + 1}
+                        </button>
+                      `).join('')}
+                    </div>
+                  `}
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 pt-1">
+                  <button onclick="playSynthesisStep()" class="py-3 rounded-xl bg-forest-soft text-forest font-bold text-xs active:scale-95">
+                    ↻ Replay
+                  </button>
+                  <button onclick="goToPhase5Synthesis(0, 0, true)" class="py-3 rounded-xl bg-sand-light/80 text-forest-dark font-bold text-xs active:scale-95">
+                    Full A/B Play
+                  </button>
+                  <button onclick="advanceSynthesisStep(false)" class="py-3 rounded-xl bg-forest text-cream font-bold text-xs shadow-sm active:scale-95">
+                    ${synthesisFullExchange ? 'Finish Unit ✓' : 'Next Chunk →'}
+                  </button>
+                </div>
+              ` : ''}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // SUB-VIEW B: PRE-UNIT PHRASEBOOK & BREAKDOWN VIEW
+      if (unitsSubView === 'phrasebook') {
+        const unit = UNITS.find(u => u.id === selectedUnitId) || UNITS[0];
+        const convo = getUnitConversation(unit);
+        const doneCount = unit.items.filter(it => state.completedItems[it.id]).length;
+        const pct = Math.round((doneCount / unit.items.length) * 100);
+
+        container.innerHTML = `
+          <div class="space-y-4 view-enter">
+            <button onclick="closeUnitPreview()" class="inline-flex items-center gap-1.5 text-xs font-semibold text-forest hover:underline">
+              ← Back to All Units
+            </button>
+
+            <!-- Unit Hero & 3-Step Progression -->
+            <div class="rounded-2xl bg-gradient-to-br from-forest to-forest-light text-cream p-5 shadow-md space-y-4">
+              <div class="flex items-start justify-between gap-3">
+                <div>
+                  <span class="text-[11px] uppercase tracking-wider text-sand-light font-semibold">Unit ${unit.id} · ${unit.tierName}</span>
+                  <h2 class="text-xl font-bold mt-0.5">${unit.title}</h2>
+                  <p class="text-xs text-cream/80 mt-1">${unit.subtitle}</p>
+                </div>
+                <div class="text-right shrink-0">
+                  <div class="text-xl font-bold">${pct}%</div>
+                  <div class="text-[10px] text-cream/75">${doneCount}/${unit.items.length}</div>
+                </div>
+              </div>
+
+              <div class="space-y-2">
+                <button onclick="startGuidedLesson(${unit.id}, false, false)"
+                  class="w-full py-3 px-4 rounded-xl bg-sand text-forest-dark text-sm font-bold flex items-center justify-center gap-2 shadow-sm hover:bg-sand-light active:scale-95 transition-all">
+                  <span>▶</span> 1. Guided Lesson (Teach)
+                </button>
+                <div class="grid grid-cols-3 gap-2">
+                  <button onclick="startGuidedLesson(${unit.id}, false, true)"
+                    class="py-2.5 px-2.5 rounded-xl bg-white/20 text-cream text-xs font-semibold hover:bg-white/30 active:scale-95 transition-all">
+                    Synthesis
+                  </button>
+                  <button onclick="launchUnitStudy(${unit.id}, 'flashcards')"
+                    class="py-2.5 px-2.5 rounded-xl bg-white/15 text-cream text-xs font-semibold hover:bg-white/25 active:scale-95 transition-all">
+                    Flashcards
+                  </button>
+                  <button onclick="launchUnitStudy(${unit.id}, 'quiz')"
+                    class="py-2.5 px-2.5 rounded-xl bg-white/15 text-cream text-xs font-semibold hover:bg-white/25 active:scale-95 transition-all">
+                    Quiz
+                  </button>
+                </div>
+              </div>
+              ${unit.frame ? `
+                <div class="rounded-xl bg-black/20 px-3.5 py-2.5 border border-white/10 space-y-0.5">
+                  <div class="text-[10px] uppercase tracking-wider text-sand-light font-bold">Core + Slot Frame</div>
+                  <div class="arabic-text text-base font-bold text-cream text-right">${unit.frame.ar}</div>
+                  <div class="text-[11px] text-cream/85">${unit.frame.en} <span class="text-sand-light">(${unit.frame.tr})</span></div>
+                </div>
+              ` : ''}
+            </div>
+
+            <!-- Conversation Arc Card -->
+            <div class="bg-cream-card rounded-2xl border border-sand-light/90 p-4 shadow-sm space-y-3">
+              <div class="flex items-start justify-between gap-2">
+                <div>
+                  <span class="text-[10px] font-bold uppercase tracking-wider text-sand-dark">Conversation Arc</span>
+                  <h3 class="text-sm font-bold text-forest">${convo.title}</h3>
+                  <p class="text-[11px] text-ink-muted">${convo.context}</p>
+                </div>
+                <div class="flex items-center gap-1.5 shrink-0">
+                  <button onclick="playConversationTurnByTurn(${unit.id})" class="px-2.5 py-1.5 rounded-xl bg-forest-soft text-forest text-[11px] font-bold hover:bg-sand-light/60 active:scale-95">
+                    ▶ Play All
+                  </button>
+                  <button onclick="startGuidedLesson(${unit.id}, false, true)" class="px-2.5 py-1.5 rounded-xl bg-forest text-cream text-[11px] font-bold active:scale-95">
+                    Guided Synthesis
+                  </button>
+                </div>
+              </div>
+              <div class="space-y-2">
+                ${convo.turns.map((t, idx) => `
+                  <div class="p-3 rounded-xl border ${convoPlayIdx === idx ? 'bg-forest-soft border-forest' : 'bg-cream border-sand-light/70'} space-y-1">
+                    <div class="flex items-center justify-between gap-2">
+                      <span class="text-[10px] font-bold text-forest">Speaker ${t.sp} · Turn ${idx + 1}</span>
+                      <div class="flex items-center gap-1.5">
+                        ${(t.itemIds || []).map(pid => `<a href="#phrase-${pid}" class="px-1.5 py-0.5 rounded bg-cream-warm text-[9px] font-semibold text-ink-muted hover:text-forest">↗ Phrase</a>`).join('')}
+                        <button onclick="speakText('${t.ar}', 'ar', state.prefs.speechRate)" class="text-xs px-1.5 py-0.5 rounded bg-forest-soft text-forest">🔊</button>
+                      </div>
+                    </div>
+                    <div class="arabic-text text-xl font-bold text-forest text-right">${state.prefs.showTashkeel ? t.ar : t.plain}</div>
+                    ${state.prefs.showTranslit ? `<div class="text-[11px] font-semibold text-sand-dark">${t.tr}</div>` : ''}
+                    <div class="flex items-center justify-between gap-2 text-xs text-ink-muted">
+                      <span>${t.en}</span>
+                      <span class="text-[10px] text-ink-subtle shrink-0">${t.slotNote}</span>
+                    </div>
+                  </div>
+                `).join('')}
+              </div>
+            </div>
+
+            <!-- Phrasebook List -->
+            <div class="space-y-2.5">
+              <div class="flex items-center justify-between px-1">
+                <h3 class="text-sm font-bold text-forest">Building-Block Phrases</h3>
+                <span class="text-[11px] text-ink-muted">Tap speaker to listen</span>
+              </div>
+              ${unit.items.map((it, idx) => `
+                <div id="phrase-${it.id}" class="bg-cream-card rounded-2xl border border-sand-light/80 p-4 shadow-sm flex items-start justify-between gap-3">
+                  <div class="space-y-1 min-w-0">
+                    <div class="text-[10px] font-bold uppercase tracking-wider text-ink-subtle">Phrase ${idx + 1} · Root ${it.root}</div>
+                    <div class="arabic-text text-2xl font-bold text-forest">${getArabicText(it)}</div>
+                    ${state.prefs.showTranslit ? `<div class="text-xs font-semibold text-sand-dark">${it.tr}</div>` : ''}
+                    <div class="text-sm font-semibold text-ink">${it.en}</div>
+                    <div class="text-[11px] text-ink-muted">Literally: "${it.lit}"</div>
+                  </div>
+                  <button onclick="speakText('${it.ar}', 'ar', state.prefs.speechRate)"
+                    class="shrink-0 w-10 h-10 rounded-xl bg-forest-soft text-forest hover:bg-forest hover:text-cream transition-colors flex items-center justify-center text-base">
+                    🔊
+                  </button>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+        `;
+        return;
+      }
+
+      // SUB-VIEW C: ALL UNITS LIST BY TIER
+      const tiers = [1, 2, 3, 4];
+      const totalItems = ALL_ITEMS.length;
+      const doneTotal = ALL_ITEMS.filter(it => state.completedItems[it.id]).length;
+      const overallPct = Math.round((doneTotal / totalItems) * 100);
+
+      container.innerHTML = `
+        <div class="space-y-5 view-enter">
+          <div class="rounded-2xl bg-cream-card border border-sand-light/80 p-4 shadow-sm flex items-center justify-between gap-4">
+            <div class="space-y-1">
+              <span class="text-[10px] font-bold uppercase tracking-wider text-sand-dark">24-Unit Pimsleur-Style Path</span>
+              <h2 class="text-base font-extrabold text-forest">Teach-First Audio & Conversation Studio</h2>
+              <p class="text-xs text-ink-muted">Open any unit to inspect its conversation arc, listen to phrases, and run guided synthesis.</p>
+            </div>
+            <div class="text-right shrink-0">
+              <div class="text-xl font-extrabold text-forest">${overallPct}%</div>
+              <div class="text-[10px] text-ink-muted">${doneTotal}/${totalItems} phrases</div>
+            </div>
+          </div>
+
+          ${tiers.map(tierNum => {
+            const tierUnits = UNITS.filter(u => u.tier === tierNum);
+            const tierName = tierUnits[0]?.tierName || `Tier ${tierNum}`;
+            return `
+              <div class="space-y-2.5">
+                <div class="flex items-center justify-between px-1">
+                  <h3 class="text-xs font-extrabold uppercase tracking-wider text-forest">Tier ${tierNum} · ${tierName}</h3>
+                  <span class="text-[11px] text-ink-muted">${tierUnits.length} units</span>
+                </div>
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  ${tierUnits.map(u => {
+                    const done = u.items.filter(it => state.completedItems[it.id]).length;
+                    const pct = Math.round((done / u.items.length) * 100);
+                    return `
+                      <div class="bg-cream-card rounded-2xl border border-sand-light/80 p-4 shadow-sm flex flex-col justify-between gap-3 hover:border-forest/50 transition-all">
+                        <div class="space-y-1">
+                          <div class="flex items-center justify-between text-[10px] font-bold text-sand-dark">
+                            <span>UNIT ${u.id}</span>
+                            <span>${done}/${u.items.length} (${pct}%)</span>
+                          </div>
+                          <h4 class="text-sm font-bold text-forest">${u.title}</h4>
+                          <p class="text-xs text-ink-muted line-clamp-2">${u.subtitle}</p>
+                        </div>
+                        <div class="space-y-2">
+                          <div class="h-1.5 w-full bg-cream-warm rounded-full overflow-hidden">
+                            <div class="h-full bg-forest transition-all" style="width:${pct}%"></div>
+                          </div>
+                          <div class="grid grid-cols-2 gap-2">
+                            <button onclick="openUnitPreview(${u.id})" class="py-2 px-2.5 rounded-xl bg-cream-warm text-forest text-xs font-bold hover:bg-sand-light/60 active:scale-95">
+                              Phrasebook
+                            </button>
+                            <button onclick="startGuidedLesson(${u.id}, false, false)" class="py-2 px-2.5 rounded-xl bg-forest text-cream text-xs font-bold hover:bg-forest-light active:scale-95">
+                              ▶ Lesson
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    `;
+                  }).join('')}
+                </div>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      `;
+    }
+
+    let studyMode = 'flashcards';
+    let studyFilter = 'due';
+    let currentCardIdx = 0;
+    let isCardFlipped = false;
+    let quizItem = null;
+    let quizOptions = [];
+    let quizAnswered = null;
+    let builderItem = null;
+    let builderTiles = [];
+    let builderSelected = [];
+    let builderResult = null;
+
+    function getDueItems() {
+      const now = Date.now();
+      return ALL_ITEMS.filter(it => {
+        const rec = state.srs[it.id];
+        return !rec || (rec.due || 0) <= now;
+      });
+    }
+
+    function getFilteredStudyItems() {
+      if (studyFilter === 'all') return ALL_ITEMS;
+      if (studyFilter === 'due') {
+        const due = getDueItems();
+        return due.length ? due : ALL_ITEMS;
+      }
+      const uid = Number(studyFilter);
+      const filtered = ALL_ITEMS.filter(it => it.unitId === uid);
+      return filtered.length ? filtered : ALL_ITEMS;
+    }
+
+    function computeSM2Next(rec, quality) {
+      let reps = rec?.reps || 0;
+      let interval = rec?.interval || 0;
+      let ease = rec?.ease || 2.5;
+
+      if (quality === 1) {
+        reps = 0;
+        interval = 0;
+      } else {
+        if (reps === 0) interval = 1;
+        else if (reps === 1) interval = 6;
+        else interval = Math.round(interval * ease);
+
+        if (quality === 2) interval = Math.max(1, Math.round(interval * 0.7));
+        if (quality === 4) interval = Math.round(interval * 1.3);
+        reps += 1;
+      }
+      ease = Math.max(1.3, Number((ease + (0.1 - (4 - quality) * (0.08 + (4 - quality) * 0.02))).toFixed(2)));
+      return { reps, interval, ease };
+    }
+
+    function previewSM2Interval(itemId, quality) {
+      if (quality === 1) return 'Now';
+      const next = computeSM2Next(state.srs[itemId], quality);
+      return next.interval <= 1 ? '1d' : `${next.interval}d`;
+    }
+
+    function gradeSM2Card(itemId, quality) {
+      const rec = state.srs[itemId];
+      const next = computeSM2Next(rec, quality);
+      const dueMs = quality === 1 ? Date.now() : Date.now() + next.interval * 86400000;
+      state.srs[itemId] = { ...next, due: dueMs };
+      if (quality >= 3) state.completedItems[itemId] = true;
+      addXP(quality === 4 ? 12 : quality === 3 ? 10 : quality === 2 ? 6 : 2);
+      saveState();
+      isCardFlipped = false;
+      currentCardIdx++;
+      renderStudyView();
+    }
+
+    function initQuiz() {
+      const pool = getFilteredStudyItems();
+      quizItem = pool[Math.floor(Math.random() * pool.length)] || ALL_ITEMS[0];
+      const distractors = ALL_ITEMS.filter(it => it.id !== quizItem.id)
+        .sort(() => Math.random() - 0.5)
+        .slice(0, 3);
+      quizOptions = [quizItem, ...distractors].sort(() => Math.random() - 0.5);
+      quizAnswered = null;
+    }
+
+    function initBuilder() {
+      const pool = getFilteredStudyItems().filter(it => getArabicText(it).split(' ').length >= 2);
+      builderItem = pool[Math.floor(Math.random() * pool.length)] || ALL_ITEMS[0];
+      const words = getArabicText(builderItem).split(' ');
+      builderTiles = words.map((text, id) => ({ id, text })).sort(() => Math.random() - 0.5);
+      builderSelected = [];
+      builderResult = null;
+    }
+
+    function renderStudyView() {
+      const container = document.getElementById('view-study');
+      const items = getFilteredStudyItems();
+
+      let html = `
+        <div class="grid grid-cols-3 gap-1.5 bg-cream-warm p-1 rounded-2xl">
+          <button onclick="studyMode='flashcards'; isCardFlipped=false; renderStudyView();" class="py-2 rounded-xl text-xs font-semibold transition-all ${studyMode === 'flashcards' ? 'bg-cream-card text-forest shadow-sm' : 'text-ink-muted'}">Flashcards</button>
+          <button onclick="studyMode='quiz'; initQuiz(); renderStudyView();" class="py-2 rounded-xl text-xs font-semibold transition-all ${studyMode === 'quiz' ? 'bg-cream-card text-forest shadow-sm' : 'text-ink-muted'}">Quick Quiz</button>
+          <button onclick="studyMode='builder'; initBuilder(); renderStudyView();" class="py-2 rounded-xl text-xs font-semibold transition-all ${studyMode === 'builder' ? 'bg-cream-card text-forest shadow-sm' : 'text-ink-muted'}">Word Builder</button>
+        </div>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+          <button onclick="studyFilter='due'; currentCardIdx=0; isCardFlipped=false; if(studyMode==='quiz')initQuiz(); if(studyMode==='builder')initBuilder(); renderStudyView();"
+            class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border ${studyFilter === 'due' ? 'bg-forest text-cream border-forest' : 'bg-cream-card text-ink-muted border-sand-light'}">Due (${getDueItems().length})</button>
+          <button onclick="studyFilter='all'; currentCardIdx=0; isCardFlipped=false; if(studyMode==='quiz')initQuiz(); if(studyMode==='builder')initBuilder(); renderStudyView();"
+            class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border ${studyFilter === 'all' ? 'bg-forest text-cream border-forest' : 'bg-cream-card text-ink-muted border-sand-light'}">All (${ALL_ITEMS.length})</button>
+          ${UNITS.map(u => `
+            <button onclick="studyFilter='${u.id}'; currentCardIdx=0; isCardFlipped=false; if(studyMode==='quiz')initQuiz(); if(studyMode==='builder')initBuilder(); renderStudyView();"
+              class="shrink-0 px-3 py-1.5 rounded-full text-xs font-semibold border ${studyFilter === String(u.id) ? 'bg-forest text-cream border-forest' : 'bg-cream-card text-ink-muted border-sand-light'}">Unit ${u.id}</button>
+          `).join('')}
+        </div>
+      `;
+
+      if (studyMode === 'flashcards') {
+        if (currentCardIdx >= items.length) currentCardIdx = 0;
+        const card = items[currentCardIdx];
+        html += `
+          <div class="flex items-center justify-between text-xs text-ink-muted px-1">
+            <span>Unit ${card.unitId}: ${card.unitTitle}</span>
+            <span class="font-semibold">${currentCardIdx + 1} / ${items.length}</span>
+          </div>
+          <div class="perspective-1000 w-full">
+            <div onclick="isCardFlipped=!isCardFlipped; renderStudyView();" class="relative w-full min-h-[280px] preserve-3d cursor-pointer ${isCardFlipped ? 'rotate-y-180' : ''}">
+              <div class="absolute inset-0 backface-hidden bg-cream-card rounded-3xl border border-sand-light/80 shadow-md p-6 flex flex-col items-center justify-between text-center">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-ink-subtle">Tap card to flip</span>
+                <div class="space-y-3">
+                  <div class="arabic-text text-3xl sm:text-4xl font-bold text-forest">${getArabicText(card)}</div>
+                  <button onclick="event.stopPropagation(); speakText('${card.ar}', 'ar', state.prefs.speechRate);" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-forest-soft text-forest text-xs font-semibold">🔊 Listen</button>
+                </div>
+                <span class="text-[11px] text-ink-subtle">Root: <span class="arabic-text font-semibold text-forest">${card.root}</span></span>
+              </div>
+              <div class="absolute inset-0 backface-hidden rotate-y-180 bg-cream-card rounded-3xl border-2 border-forest/20 shadow-md p-6 flex flex-col items-center justify-between text-center">
+                <span class="text-[11px] font-semibold uppercase tracking-wider text-sand-dark">Meaning & Root</span>
+                <div class="space-y-2">
+                  <h3 class="text-xl font-bold text-ink">${card.en}</h3>
+                  ${state.prefs.showTranslit ? `<p class="text-sm font-semibold text-forest">${card.tr}</p>` : ''}
+                  <p class="text-xs text-ink-muted">Literally: "${card.lit}"</p>
+                </div>
+                <span class="px-2.5 py-1 rounded-lg bg-forest-soft text-forest text-[11px] font-semibold">Root ${card.root} · ${card.rootMeaning}</span>
+              </div>
+            </div>
+          </div>
+          ${isCardFlipped ? `
+            <div class="grid grid-cols-4 gap-2 pt-1">
+              <button onclick="gradeSM2Card('${card.id}', 1)" class="py-2.5 rounded-xl bg-red-50 border border-red-200 text-red-700 text-xs font-bold active:scale-95">Again<div class="text-[10px] font-normal">${previewSM2Interval(card.id,1)}</div></button>
+              <button onclick="gradeSM2Card('${card.id}', 2)" class="py-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold active:scale-95">Hard<div class="text-[10px] font-normal">${previewSM2Interval(card.id,2)}</div></button>
+              <button onclick="gradeSM2Card('${card.id}', 3)" class="py-2.5 rounded-xl bg-forest-soft border border-forest/30 text-forest text-xs font-bold active:scale-95">Good<div class="text-[10px] font-normal">${previewSM2Interval(card.id,3)}</div></button>
+              <button onclick="gradeSM2Card('${card.id}', 4)" class="py-2.5 rounded-xl bg-forest text-cream text-xs font-bold shadow-sm active:scale-95">Easy<div class="text-[10px] font-normal">${previewSM2Interval(card.id,4)}</div></button>
+            </div>
+          ` : `<button onclick="isCardFlipped=true; renderStudyView();" class="w-full py-3.5 rounded-2xl bg-forest text-cream text-sm font-bold shadow-sm active:scale-95">Show Answer</button>`}
+        `;
+      } else if (studyMode === 'quiz') {
+        if (!quizItem) initQuiz();
+        html += `
+          <div class="bg-cream-card rounded-3xl border border-sand-light/80 shadow-md p-6 space-y-5">
+            <div class="text-center space-y-2">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-sand-dark">Match the English meaning</span>
+              <div class="arabic-text text-3xl font-bold text-forest">${getArabicText(quizItem)}</div>
+              ${state.prefs.showTranslit ? `<div class="text-xs text-ink-muted font-medium">${quizItem.tr}</div>` : ''}
+              <button onclick="speakText('${quizItem.ar}', 'ar', state.prefs.speechRate)" class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-forest-soft text-forest text-xs font-semibold">🔊 Play Audio</button>
+            </div>
+            <div class="grid grid-cols-1 gap-2.5">
+              ${quizOptions.map(opt => {
+                let cls = 'bg-cream border-sand-light text-ink hover:border-forest';
+                if (quizAnswered) {
+                  if (opt.id === quizItem.id) cls = 'bg-forest-soft border-forest text-forest font-bold';
+                  else if (opt.id === quizAnswered) cls = 'bg-red-50 border-red-300 text-red-700';
+                  else cls = 'bg-cream border-sand-light text-ink-subtle opacity-60';
+                }
+                return `<button ${quizAnswered ? 'disabled' : ''} onclick="answerQuiz('${opt.id}')" class="w-full text-left px-4 py-3.5 rounded-xl border text-sm font-medium transition-all ${cls}">${opt.en}</button>`;
+              }).join('')}
+            </div>
+            ${quizAnswered ? `<button onclick="initQuiz(); renderStudyView();" class="w-full py-3 rounded-xl bg-forest text-cream text-sm font-bold shadow-sm active:scale-95">Next Question →</button>` : ''}
+          </div>
+        `;
+      } else {
+        if (!builderItem) initBuilder();
+        const targetWords = getArabicText(builderItem).split(' ');
+        html += `
+          <div class="bg-cream-card rounded-3xl border border-sand-light/80 shadow-md p-6 space-y-5">
+            <div class="text-center space-y-1">
+              <span class="text-[11px] font-semibold uppercase tracking-wider text-sand-dark">Build the Arabic phrase</span>
+              <h3 class="text-lg font-bold text-ink">${builderItem.en}</h3>
+              <button onclick="speakText('${builderItem.ar}', 'ar', state.prefs.speechRate)" class="mt-1 inline-flex items-center gap-1 px-3 py-1 rounded-full bg-forest-soft text-forest text-[11px] font-semibold">🔊 Hint Audio</button>
+            </div>
+            <div class="min-h-[68px] p-3 rounded-2xl bg-cream-warm border-2 border-dashed border-sand-light flex flex-wrap justify-center gap-2" dir="rtl">
+              ${builderSelected.length === 0
+                ? `<span class="text-xs text-ink-subtle self-center">Tap Arabic words below in order...</span>`
+                : builderSelected.map((t, idx) => `<button onclick="builderSelected.splice(${idx},1); builderResult=null; renderStudyView();" class="arabic-text px-3 py-1.5 rounded-xl bg-forest text-cream text-lg font-semibold shadow-sm active:scale-95">${t.text}</button>`).join('')}
+            </div>
+            <div class="flex flex-wrap justify-center gap-2" dir="rtl">
+              ${builderTiles.map(t => {
+                const used = builderSelected.some(s => s.id === t.id);
+                return `<button ${used ? 'disabled' : ''} onclick="builderSelected.push({id:${t.id},text:'${t.text}'}); renderStudyView();" class="arabic-text px-3.5 py-2 rounded-xl border text-lg font-semibold ${used ? 'opacity-25 bg-cream border-sand-light' : 'bg-cream-card border-sand text-forest hover:bg-forest-soft shadow-sm'}">${t.text}</button>`;
+              }).join('')}
+            </div>
+            ${builderResult === 'correct'
+              ? `<div class="p-3 rounded-xl bg-forest-soft text-forest text-center text-sm font-bold">✓ Exact match! +12 XP</div><button onclick="initBuilder(); renderStudyView();" class="w-full py-3 rounded-xl bg-forest text-cream text-sm font-bold">Next Phrase →</button>`
+              : builderResult === 'wrong'
+              ? `<div class="p-3 rounded-xl bg-red-50 text-red-700 text-center text-xs font-semibold">Not quite right — tap a word above to remove it.</div><button onclick="checkBuilder()" class="w-full py-3 rounded-xl bg-forest text-cream text-sm font-bold">Check Again</button>`
+              : `<button ${builderSelected.length !== targetWords.length ? 'disabled' : ''} onclick="checkBuilder()" class="w-full py-3 rounded-xl bg-forest text-cream text-sm font-bold disabled:opacity-40 active:scale-95">Check Answer</button>`}
+          </div>
+        `;
+      }
+      container.innerHTML = html;
+    }
+
+    function answerQuiz(id) {
+      quizAnswered = id;
+      if (id === quizItem.id) {
+        addXP(6); playChime(659, 0.12); showToast('Correct! +6 XP');
+      } else {
+        playChime(280, 0.15);
+      }
+      renderStudyView();
+    }
+
+    function checkBuilder() {
+      const attempt = builderSelected.map(t => t.text).join(' ');
+      if (attempt === getArabicText(builderItem)) {
+        builderResult = 'correct'; addXP(12); playChime(659, 0.14);
+        speakText(builderItem.ar, 'ar', state.prefs.speechRate);
+      } else {
+        builderResult = 'wrong'; playChime(280, 0.14);
+      }
+      renderStudyView();
+    }
+
+    /*************************************************************************
+     * 7. TAB 3: ROOTS & SCRIPT REFERENCE
+     *************************************************************************/
+    let refTab = 'roots';
+
+    function renderReferenceView() {
+      const container = document.getElementById('view-reference');
+      let html = `
+        <div class="grid grid-cols-2 gap-1.5 bg-cream-warm p-1 rounded-2xl">
+          <button onclick="refTab='roots'; renderReferenceView();" class="py-2 rounded-xl text-xs font-semibold transition-all ${refTab === 'roots' ? 'bg-cream-card text-forest shadow-sm' : 'text-ink-muted'}">3-Letter Roots</button>
+          <button onclick="refTab='script'; renderReferenceView();" class="py-2 rounded-xl text-xs font-semibold transition-all ${refTab === 'script' ? 'bg-cream-card text-forest shadow-sm' : 'text-ink-muted'}">Alphabet & Tashkeel</button>
+        </div>
+      `;
+
+      if (refTab === 'roots') {
+        html += `
+          <p class="text-xs text-ink-muted px-1">Arabic builds vocabulary from 3-letter trilateral roots. Tap any word to hear it pronounced.</p>
+          <div class="space-y-3">
+            ${ROOTS_DATA.map(r => `
+              <div class="bg-cream-card rounded-2xl border border-sand-light/80 p-4 shadow-sm space-y-3">
+                <div class="flex items-center justify-between border-b border-cream-warm pb-2">
+                  <span class="arabic-text text-xl font-bold text-forest">${r.root}</span>
+                  <span class="text-xs font-semibold px-2.5 py-1 rounded-lg bg-forest-soft text-forest">${r.meaning}</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
+                  ${r.words.map(w => `
+                    <button onclick="speakText('${w.ar}', 'ar', state.prefs.speechRate)"
+                      class="p-2.5 rounded-xl bg-cream hover:bg-forest-soft border border-sand-light/60 text-left transition-all active:scale-95">
+                      <div class="arabic-text text-lg font-bold text-forest leading-snug">${w.ar}</div>
+                      <div class="text-[11px] font-semibold text-sand-dark">${w.tr}</div>
+                      <div class="text-[11px] text-ink-muted">${w.en}</div>
+                    </button>
+                  `).join('')}
+                </div>
+              </div>
+            `).join('')}
+          </div>
+        `;
+      } else {
+        html += `
+          <div class="bg-cream-card rounded-2xl border border-sand-light/80 p-4 shadow-sm space-y-3">
+            <h3 class="text-sm font-bold text-forest">Vowel Marks (Tashkeel)</h3>
+            <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+              ${TASHKEEL_GUIDE.map(t => `
+                <div class="p-2.5 rounded-xl bg-cream border border-sand-light/60 text-center">
+                  <div class="arabic-text text-2xl font-bold text-forest">${t.mark}</div>
+                  <div class="text-[11px] font-bold text-ink">${t.name}</div>
+                  <div class="text-[10px] text-ink-muted">${t.sound}</div>
+                </div>
+              `).join('')}
+            </div>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            ${ALPHABET_DATA.map(l => `
+              <button onclick="speakText('${l.speak}', 'ar', 0.85)"
+                class="bg-cream-card rounded-2xl border border-sand-light/80 p-3 shadow-sm flex items-center justify-between hover:border-forest active:scale-[0.98] transition-all">
+                <div class="text-left">
+                  <div class="text-sm font-bold text-ink">${l.name}</div>
+                  <div class="text-[11px] text-sand-dark font-medium">/${l.sound}/</div>
+                </div>
+                <div class="flex items-center gap-1.5 text-center" dir="rtl">
+                  <div class="px-2 py-1 rounded-lg bg-forest-soft"><div class="arabic-text text-xl font-bold text-forest leading-none">${l.iso}</div><div class="text-[8px] text-ink-subtle mt-0.5">iso</div></div>
+                  <div class="px-2 py-1 rounded-lg bg-cream-warm"><div class="arabic-text text-xl text-ink leading-none">${l.ini}</div><div class="text-[8px] text-ink-subtle mt-0.5">init</div></div>
+                  <div class="px-2 py-1 rounded-lg bg-cream-warm"><div class="arabic-text text-xl text-ink leading-none">${l.med}</div><div class="text-[8px] text-ink-subtle mt-0.5">med</div></div>
+                  <div class="px-2 py-1 rounded-lg bg-cream-warm"><div class="arabic-text text-xl text-ink leading-none">${l.fin}</div><div class="text-[8px] text-ink-subtle mt-0.5">fin</div></div>
+                </div>
+              </button>
+            `).join('')}
+          </div>
+        `;
+      }
+      container.innerHTML = html;
+    }
+
+    /*************************************************************************
+     * 8. INIT
+     *************************************************************************/
+    window.addEventListener('DOMContentLoaded', () => {
+      updateHeaderStats();
+      switchTab('units');
+    });
+  </script>
+</body>
+</html>
