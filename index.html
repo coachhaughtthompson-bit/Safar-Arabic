@@ -1949,13 +1949,15 @@
           const clean = (text || '').trim();
           const endpoints = [
             'https://translate.google.com/translate_tts?ie=UTF-8&tl=ar&client=tw-ob&q=' + encodeURIComponent(clean),
-            'https://api.streamelements.com/kappa/v2/speech?voice=Zeina&text=' + encodeURIComponent(clean)
+            'https://api.streamelements.com/kappa/v2/speech?voice=Zeina&text=' + encodeURIComponent(clean),
+            'https://code.responsivevoice.org/getvoice.php?t=' + encodeURIComponent(clean) + '&tl=ar'
           ];
           let idx = 0;
 
           const tryNext = () => {
             if (idx >= endpoints.length) return finish(false);
             const url = endpoints[idx++];
+            sharedAudioEl.crossOrigin = 'anonymous';
             sharedAudioEl.onended = () => finish(true);
             sharedAudioEl.onerror = () => tryNext();
             sharedAudioEl.src = url;
@@ -1973,7 +1975,6 @@
       return new Promise((resolve) => {
         if (!('speechSynthesis' in window)) return resolve(false);
         const voice = pickBestArabicVoice();
-        if (!voice) return resolve(false);
 
         let started = false;
         let settled = false;
@@ -1985,13 +1986,13 @@
             resolve(ok);
           }
         };
-        const startTimer = setTimeout(() => { if (!started) finish(false); }, 600);
+        const startTimer = setTimeout(() => { if (!started) finish(false); }, 900);
         const maxTimer = setTimeout(() => finish(true), Math.max(3000, text.length * 180 / Math.max(0.5, rate)));
 
         try {
           const utter = new SpeechSynthesisUtterance(text);
-          utter.voice = voice;
-          utter.lang = voice.lang || 'ar-SA';
+          if (voice) utter.voice = voice;
+          utter.lang = voice ? (voice.lang || 'ar-SA') : 'ar-SA';
           utter.rate = rate;
           utter.onstart = () => { started = true; clearTimeout(startTimer); };
           utter.onend = () => finish(true);
@@ -2007,8 +2008,10 @@
       const mode = state.prefs.audioEngine || 'auto';
       if (mode === 'cloud') {
         const ok = await playCloudArabicTTS(text, rate);
-        if (!ok) playChime(587, 0.14);
-        return ok;
+        if (ok) return true;
+        const fallbackOk = await playBrowserArabicTTS(text, rate);
+        if (!fallbackOk) playChime(587, 0.14);
+        return fallbackOk;
       }
       if (mode === 'browser') {
         const ok = await playBrowserArabicTTS(text, rate);
@@ -2114,15 +2117,22 @@
       const statusEl = document.getElementById('audio-test-status');
       statusEl.classList.remove('hidden');
       statusEl.className = 'text-center text-xs font-semibold py-2 px-3 rounded-xl bg-cream-warm text-forest';
-      statusEl.textContent = 'Playing "مَرْحَبًا" (Marhaban)...';
+      statusEl.textContent = 'Testing cloud streams + Chrome speech...';
 
-      const ok = await playArabic('مَرْحَبًا', 0.9);
-      if (ok) {
+      const cloudOk = await playCloudArabicTTS('مَرْحَبًا', 0.9);
+      if (cloudOk) {
         statusEl.className = 'text-center text-xs font-semibold py-2 px-3 rounded-xl bg-forest-soft text-forest';
-        statusEl.textContent = '✓ Audio played! If silent, check your device volume or mute switch.';
+        statusEl.textContent = '✓ Cloud stream played! If still silent, check Chrome site sound settings.';
+        return;
+      }
+
+      const browserOk = await playBrowserArabicTTS('مَرْحَبًا', 0.9);
+      if (browserOk) {
+        statusEl.className = 'text-center text-xs font-semibold py-2 px-3 rounded-xl bg-forest-soft text-forest';
+        statusEl.textContent = '✓ Chrome SpeechSynthesis played.';
       } else {
         statusEl.className = 'text-center text-xs font-semibold py-2 px-3 rounded-xl bg-red-50 text-red-700';
-        statusEl.textContent = 'Playback was blocked or offline. Try switching to "Web Audio Stream".';
+        statusEl.textContent = 'Blocked by Chrome/network. Click the lock/tune icon in Chrome’s address bar → Sound → Allow, then re-test.';
       }
     }
 
