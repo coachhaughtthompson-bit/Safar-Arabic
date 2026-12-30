@@ -1876,6 +1876,17 @@
         gain.connect(audioCtx.destination);
         osc.start(0);
         osc.stop(audioCtx.currentTime + 0.02);
+        // Also prime the shared HTML5 Audio element on the first user gesture so Chrome
+        // allows subsequent playback inside lesson callbacks (onend / setTimeout).
+        sharedAudioEl.muted = true;
+        sharedAudioEl.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+        const p = sharedAudioEl.play();
+        if (p && typeof p.then === 'function') {
+          p.then(() => { sharedAudioEl.pause(); sharedAudioEl.muted = false; })
+           .catch(() => { sharedAudioEl.muted = false; });
+        } else {
+          sharedAudioEl.muted = false;
+        }
         audioUnlocked = true;
       } catch (e) {}
     }
@@ -2438,61 +2449,25 @@
       stopLessonPlayback();
       const token = lessonRunToken;
       lessonPhase = 'teach';
-      activeSpeaker = 'narrator';
+      activeSpeaker = 'tutor';
       renderUnitsView();
 
-      speakText(`Here is how to say: ${item.en}. Listen slowly first.`, 'en', 1.0, () => {
+      // Play Arabic directly on the click gesture so Chrome never blocks it behind speechSynthesis callbacks
+      playArabic(item.ar, 0.72).then(() => {
         if (token !== lessonRunToken) return;
-        activeSpeaker = 'tutor';
-        renderUnitsView();
         setTimeout(() => {
           if (token !== lessonRunToken) return;
-          speakText(item.ar, 'ar', 0.7, () => {
-            if (token !== lessonRunToken) return;
-            setTimeout(() => {
-              if (token !== lessonRunToken) return;
-              speakText(item.ar, 'ar', 1.0, () => {
-                if (token !== lessonRunToken) return;
-                activeSpeaker = null;
-                renderUnitsView();
-                if (state.prefs.autoPlay) {
-                  setTimeout(() => {
-                    if (token === lessonRunToken && state.prefs.autoPlay) playPhase2Repeat();
-                  }, 900);
-                }
-              });
-            }, 450);
-          });
-        }, 120);
-      });
-    }
-
-    function playPhase2Repeat() {
-      const step = lessonQueue[lessonIdx];
-      if (!step) return;
-      stopLessonPlayback();
-      const token = lessonRunToken;
-      lessonPhase = 'repeat';
-      activeSpeaker = 'narrator';
-      renderUnitsView();
-
-      speakText('Say it out loud with me.', 'en', 1.0, () => {
-        if (token !== lessonRunToken) return;
-        activeSpeaker = 'tutor';
-        renderUnitsView();
-        setTimeout(() => {
-          if (token !== lessonRunToken) return;
-          speakText(step.item.ar, 'ar', state.prefs.speechRate, () => {
+          playArabic(item.ar, 1.0).then(() => {
             if (token !== lessonRunToken) return;
             activeSpeaker = null;
             renderUnitsView();
             if (state.prefs.autoPlay) {
               setTimeout(() => {
-                if (token === lessonRunToken && state.prefs.autoPlay) playPhase3Dialogue();
-              }, 2400);
+                if (token === lessonRunToken && state.prefs.autoPlay) playPhase2Repeat();
+              }, 900);
             }
           });
-        }, 120);
+        }, 400);
       });
     }
 
@@ -2502,23 +2477,18 @@
       stopLessonPlayback();
       const token = lessonRunToken;
       lessonPhase = 'repeat';
-      activeSpeaker = 'narrator';
+      activeSpeaker = 'tutor';
       renderUnitsView();
 
-      speakText('Say it out loud with me.', 'en', 1.0, () => {
+      playArabic(step.item.ar, state.prefs.speechRate).then(() => {
         if (token !== lessonRunToken) return;
-        activeSpeaker = 'tutor';
+        activeSpeaker = null;
         renderUnitsView();
-        speakText(step.item.ar, 'ar', state.prefs.speechRate, () => {
-          if (token !== lessonRunToken) return;
-          activeSpeaker = null;
-          renderUnitsView();
-          if (state.prefs.autoPlay) {
-            setTimeout(() => {
-              if (token === lessonRunToken && state.prefs.autoPlay) playPhase3Dialogue();
-            }, 2400);
-          }
-        });
+        if (state.prefs.autoPlay) {
+          setTimeout(() => {
+            if (token === lessonRunToken && state.prefs.autoPlay) playPhase3Dialogue();
+          }, 2400);
+        }
       });
     }
 
