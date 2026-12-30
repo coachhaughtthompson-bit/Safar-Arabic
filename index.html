@@ -1944,29 +1944,63 @@
             resolve(ok);
           }
         };
-        const safetyTimer = setTimeout(() => finish(false), Math.max(4500, text.length * 240));
+        const clean = (text || '').trim();
+        if (!clean) return resolve(false);
+
+        const safetyTimer = setTimeout(() => finish(false), Math.max(5500, clean.length * 280));
         try {
-          const clean = (text || '').trim();
-          const endpoints = [
-            'https://translate.google.com/translate_tts?ie=UTF-8&tl=ar&client=tw-ob&q=' + encodeURIComponent(clean),
-            'https://api.streamelements.com/kappa/v2/speech?voice=Zeina&text=' + encodeURIComponent(clean),
-            'https://code.responsivevoice.org/getvoice.php?t=' + encodeURIComponent(clean) + '&tl=ar'
-          ];
-          let idx = 0;
+          // Chunk longer phrases so external TTS endpoints do not silently drop or truncate them
+          const segments = clean.length > 140
+            ? (clean.match(/[^،.!?؟]+(?:[،.!?؟]+|$)/g) || [clean])
+            : [clean];
 
-          const tryNext = () => {
-            if (idx >= endpoints.length) return finish(false);
-            const url = endpoints[idx++];
-            sharedAudioEl.crossOrigin = 'anonymous';
-            sharedAudioEl.onended = () => finish(true);
-            sharedAudioEl.onerror = () => tryNext();
-            sharedAudioEl.src = url;
-            sharedAudioEl.playbackRate = Math.max(0.5, Math.min(1.5, rate));
-            const p = sharedAudioEl.play();
-            if (p && typeof p.then === 'function') p.catch(() => tryNext());
-          };
+          const playSegment = (segText, segRate) => new Promise((resSeg) => {
+            const endpoints = [
+              'https://translate.google.com/translate_tts?ie=UTF-8&tl=ar&client=tw-ob&q=' + encodeURIComponent(segText),
+              'https://translate.googleapis.com/translate_tts?ie=UTF-8&tl=ar&client=gtx&q=' + encodeURIComponent(segText),
+              'https://api.streamelements.com/kappa/v2/speech?voice=Zeina&text=' + encodeURIComponent(segText)
+            ];
+            let idx = 0;
+            let segDone = false;
+            const doneSeg = (ok) => {
+              if (!segDone) {
+                segDone = true;
+                clearTimeout(segTimer);
+                resSeg(ok);
+              }
+            };
+            const segTimer = setTimeout(() => doneSeg(false), 4500);
 
-          tryNext();
+            const tryNext = () => {
+              if (segDone) return;
+              if (idx >= endpoints.length) return doneSeg(false);
+              const url = endpoints[idx++];
+              try {
+                sharedAudioEl.pause();
+                sharedAudioEl.removeAttribute('src');
+                sharedAudioEl.load();
+              } catch (e) {}
+              sharedAudioEl.onended = () => doneSeg(true);
+              sharedAudioEl.onerror = () => tryNext();
+              sharedAudioEl.src = url;
+              sharedAudioEl.playbackRate = Math.max(0.5, Math.min(1.5, segRate));
+              const p = sharedAudioEl.play();
+              if (p && typeof p.then === 'function') {
+                p.catch(() => tryNext());
+              }
+            };
+            tryNext();
+          });
+
+          (async () => {
+            for (const seg of segments) {
+              const trimmed = seg.trim();
+              if (!trimmed) continue;
+              const ok = await playSegment(trimmed, rate);
+              if (!ok) return finish(false);
+            }
+            finish(true);
+          })();
         } catch (e) { finish(false); }
       });
     }
@@ -2005,24 +2039,24 @@
     async function playArabic(text, rate = state.prefs.speechRate) {
       unlockAudio();
       stopSpeech();
-      const mode = state.prefs.audioEngine || 'auto';
-      if (mode === 'cloud') {
-        const ok = await playCloudArabicTTS(text, rate);
-        if (ok) return true;
-        const fallbackOk = await playBrowserArabicTTS(text, rate);
-        if (!fallbackOk) playChime(587, 0.14);
-        return fallbackOk;
+      const clean = (text || '').trim();
+      if (!clean) return false;
+
+      // Always try the cloud/streaming path first for Arabic phrases (same path as "مَرْحَبًا"),
+      // then fall back to browser speech synthesis, and finally a soft chime only if both fail.
+      const cloudOk = await playCloudArabicTTS(clean, rate);
+      if (cloudOk) return true;
+
+      if (state.prefs.audioEngine !== 'cloud') {
+        const browserOk = await playBrowserArabicTTS(clean, rate);
+        if (browserOk) return true;
+      } else {
+        const browserOk = await playBrowserArabicTTS(clean, rate);
+        if (browserOk) return true;
       }
-      if (mode === 'browser') {
-        const ok = await playBrowserArabicTTS(text, rate);
-        if (!ok) playChime(587, 0.14);
-        return ok;
-      }
-      const browserOk = await playBrowserArabicTTS(text, rate);
-      if (browserOk) return true;
-      const cloudOk = await playCloudArabicTTS(text, rate);
-      if (!cloudOk) playChime(587, 0.14);
-      return cloudOk;
+
+      playChime(587, 0.14);
+      return false;
     }
 
     function playEnglish(text, rate = 1.0) {
@@ -2055,7 +2089,7 @@
 
     function speakText(text, langPref = 'ar', rate = state.prefs.speechRate, onEnd = null) {
       const p = (langPref === 'ar') ? playArabic(text, rate) : playEnglish(text, rate);
-      p.then(() => { if (onEnd) onEnd(); });
+      p.then(() => { if (onEnd) setTimeout(onEnd, 0); });
     }
 
     // Audio Diagnostics Modal Controls
