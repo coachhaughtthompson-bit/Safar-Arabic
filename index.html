@@ -2316,26 +2316,29 @@
         if (token !== lessonRunToken) return;
         activeSpeaker = 'tutor';
         renderUnitsView();
-        speakText(chunk, 'ar', isFinalLine ? state.prefs.speechRate : 0.82, () => {
+        setTimeout(() => {
           if (token !== lessonRunToken) return;
-          activeSpeaker = null;
-          synthesisCountdown = 4;
-          renderUnitsView();
-          synthesisTimerId = setInterval(() => {
-            if (token !== lessonRunToken) {
-              clearSynthesisTimer();
-              return;
-            }
-            synthesisCountdown--;
+          speakText(chunk, 'ar', isFinalLine ? state.prefs.speechRate : 0.82, () => {
+            if (token !== lessonRunToken) return;
+            activeSpeaker = null;
+            synthesisCountdown = 4;
             renderUnitsView();
-            if (synthesisCountdown <= 0) {
-              clearSynthesisTimer();
-              if (state.prefs.autoPlay) {
-                advanceSynthesisStep(true);
+            synthesisTimerId = setInterval(() => {
+              if (token !== lessonRunToken) {
+                clearSynthesisTimer();
+                return;
               }
-            }
-          }, 1000);
-        });
+              synthesisCountdown--;
+              renderUnitsView();
+              if (synthesisCountdown <= 0) {
+                clearSynthesisTimer();
+                if (state.prefs.autoPlay) {
+                  advanceSynthesisStep(true);
+                }
+              }
+            }, 1000);
+          });
+        }, 120);
       });
     }
 
@@ -2408,22 +2411,54 @@
         if (token !== lessonRunToken) return;
         activeSpeaker = 'tutor';
         renderUnitsView();
-        speakText(item.ar, 'ar', 0.7, () => {
+        setTimeout(() => {
           if (token !== lessonRunToken) return;
-          setTimeout(() => {
+          speakText(item.ar, 'ar', 0.7, () => {
             if (token !== lessonRunToken) return;
-            speakText(item.ar, 'ar', 1.0, () => {
+            setTimeout(() => {
               if (token !== lessonRunToken) return;
-              activeSpeaker = null;
-              renderUnitsView();
-              if (state.prefs.autoPlay) {
-                setTimeout(() => {
-                  if (token === lessonRunToken && state.prefs.autoPlay) playPhase2Repeat();
-                }, 900);
-              }
-            });
-          }, 450);
-        });
+              speakText(item.ar, 'ar', 1.0, () => {
+                if (token !== lessonRunToken) return;
+                activeSpeaker = null;
+                renderUnitsView();
+                if (state.prefs.autoPlay) {
+                  setTimeout(() => {
+                    if (token === lessonRunToken && state.prefs.autoPlay) playPhase2Repeat();
+                  }, 900);
+                }
+              });
+            }, 450);
+          });
+        }, 120);
+      });
+    }
+
+    function playPhase2Repeat() {
+      const step = lessonQueue[lessonIdx];
+      if (!step) return;
+      stopLessonPlayback();
+      const token = lessonRunToken;
+      lessonPhase = 'repeat';
+      activeSpeaker = 'narrator';
+      renderUnitsView();
+
+      speakText('Say it out loud with me.', 'en', 1.0, () => {
+        if (token !== lessonRunToken) return;
+        activeSpeaker = 'tutor';
+        renderUnitsView();
+        setTimeout(() => {
+          if (token !== lessonRunToken) return;
+          speakText(step.item.ar, 'ar', state.prefs.speechRate, () => {
+            if (token !== lessonRunToken) return;
+            activeSpeaker = null;
+            renderUnitsView();
+            if (state.prefs.autoPlay) {
+              setTimeout(() => {
+                if (token === lessonRunToken && state.prefs.autoPlay) playPhase3Dialogue();
+              }, 2400);
+            }
+          });
+        }, 120);
       });
     }
 
