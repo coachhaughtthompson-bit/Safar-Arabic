@@ -1756,7 +1756,7 @@
         showTranslit: true,
         speechRate: 1.0,
         autoPlay: false,
-        audioEngine: 'auto',    // 'auto' | 'cloud' | 'browser'
+        audioEngine: 'cloud',   // 'cloud' | 'auto' | 'browser' — works in Chrome without OS voices
         selectedVoiceURI: ''
       }
     };
@@ -1944,16 +1944,27 @@
             resolve(ok);
           }
         };
-        const safetyTimer = setTimeout(() => finish(false), Math.max(4000, text.length * 220));
+        const safetyTimer = setTimeout(() => finish(false), Math.max(4500, text.length * 240));
         try {
           const clean = (text || '').trim();
-          const url = 'https://translate.google.com/translate_tts?ie=UTF-8&tl=ar&client=tw-ob&q=' + encodeURIComponent(clean);
-          sharedAudioEl.onended = () => finish(true);
-          sharedAudioEl.onerror = () => finish(false);
-          sharedAudioEl.src = url;
-          sharedAudioEl.playbackRate = Math.max(0.5, Math.min(1.5, rate));
-          const p = sharedAudioEl.play();
-          if (p && typeof p.then === 'function') p.catch(() => finish(false));
+          const endpoints = [
+            'https://translate.google.com/translate_tts?ie=UTF-8&tl=ar&client=tw-ob&q=' + encodeURIComponent(clean),
+            'https://api.streamelements.com/kappa/v2/speech?voice=Zeina&text=' + encodeURIComponent(clean)
+          ];
+          let idx = 0;
+
+          const tryNext = () => {
+            if (idx >= endpoints.length) return finish(false);
+            const url = endpoints[idx++];
+            sharedAudioEl.onended = () => finish(true);
+            sharedAudioEl.onerror = () => tryNext();
+            sharedAudioEl.src = url;
+            sharedAudioEl.playbackRate = Math.max(0.5, Math.min(1.5, rate));
+            const p = sharedAudioEl.play();
+            if (p && typeof p.then === 'function') p.catch(() => tryNext());
+          };
+
+          tryNext();
         } catch (e) { finish(false); }
       });
     }
