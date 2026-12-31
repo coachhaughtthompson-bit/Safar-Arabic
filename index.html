@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="referrer" content="no-referrer" />
   <title>Safar Arabic — Teach-First Audio & SRS Studio</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -1988,12 +1989,13 @@
                   currentCloudAudio.onerror = null;
                   currentCloudAudio.pause();
                 }
-                const audio = new Audio(url);
-                audio.playbackRate = Math.max(0.5, Math.min(1.5, segRate));
-                audio.onended = () => doneSeg(true);
-                audio.onerror = () => tryNext();
-                currentCloudAudio = audio;
-                const p = audio.play();
+                sharedAudioEl.referrerPolicy = 'no-referrer';
+                sharedAudioEl.src = url;
+                sharedAudioEl.playbackRate = Math.max(0.5, Math.min(1.5, segRate));
+                sharedAudioEl.onended = () => doneSeg(true);
+                sharedAudioEl.onerror = () => tryNext();
+                currentCloudAudio = sharedAudioEl;
+                const p = sharedAudioEl.play();
                 if (p && typeof p.then === 'function') {
                   p.catch(() => tryNext());
                 }
