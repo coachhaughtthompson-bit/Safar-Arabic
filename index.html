@@ -1861,6 +1861,7 @@
     let audioCtx = null;
     const sharedAudioEl = new Audio();
     sharedAudioEl.preload = 'none';
+    let currentCloudAudio = null;
     let audioUnlocked = false;
     let availableVoices = [];
 
@@ -1876,17 +1877,6 @@
         gain.connect(audioCtx.destination);
         osc.start(0);
         osc.stop(audioCtx.currentTime + 0.02);
-        // Also prime the shared HTML5 Audio element on the first user gesture so Chrome
-        // allows subsequent playback inside lesson callbacks (onend / setTimeout).
-        sharedAudioEl.muted = true;
-        sharedAudioEl.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
-        const p = sharedAudioEl.play();
-        if (p && typeof p.then === 'function') {
-          p.then(() => { sharedAudioEl.pause(); sharedAudioEl.muted = false; })
-           .catch(() => { sharedAudioEl.muted = false; });
-        } else {
-          sharedAudioEl.muted = false;
-        }
         audioUnlocked = true;
       } catch (e) {}
     }
@@ -1940,6 +1930,12 @@
     function stopSpeech() {
       try { if ('speechSynthesis' in window) window.speechSynthesis.cancel(); } catch (e) {}
       try {
+        if (currentCloudAudio) {
+          currentCloudAudio.onended = null;
+          currentCloudAudio.onerror = null;
+          currentCloudAudio.pause();
+          currentCloudAudio = null;
+        }
         sharedAudioEl.pause();
         sharedAudioEl.currentTime = 0;
       } catch (e) {}
@@ -1980,24 +1976,29 @@
                 resSeg(ok);
               }
             };
-            const segTimer = setTimeout(() => doneSeg(false), 4500);
+            const segTimer = setTimeout(() => doneSeg(false), 5000);
 
             const tryNext = () => {
               if (segDone) return;
               if (idx >= endpoints.length) return doneSeg(false);
               const url = endpoints[idx++];
               try {
-                sharedAudioEl.pause();
-                sharedAudioEl.removeAttribute('src');
-                sharedAudioEl.load();
-              } catch (e) {}
-              sharedAudioEl.onended = () => doneSeg(true);
-              sharedAudioEl.onerror = () => tryNext();
-              sharedAudioEl.src = url;
-              sharedAudioEl.playbackRate = Math.max(0.5, Math.min(1.5, segRate));
-              const p = sharedAudioEl.play();
-              if (p && typeof p.then === 'function') {
-                p.catch(() => tryNext());
+                if (currentCloudAudio) {
+                  currentCloudAudio.onended = null;
+                  currentCloudAudio.onerror = null;
+                  currentCloudAudio.pause();
+                }
+                const audio = new Audio(url);
+                audio.playbackRate = Math.max(0.5, Math.min(1.5, segRate));
+                audio.onended = () => doneSeg(true);
+                audio.onerror = () => tryNext();
+                currentCloudAudio = audio;
+                const p = audio.play();
+                if (p && typeof p.then === 'function') {
+                  p.catch(() => tryNext());
+                }
+              } catch (e) {
+                tryNext();
               }
             };
             tryNext();
